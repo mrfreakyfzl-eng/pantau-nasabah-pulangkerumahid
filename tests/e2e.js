@@ -4,7 +4,7 @@ const out = process.argv[2], b = buat(buat.contoh()); b.g.siapkan();
 const html = fs.readFileSync(__dirname + '/../index.html', 'utf8');
 const srv = http.createServer((q, r) => {
   if (q.method === 'POST') { let t = ''; q.on('data', c => t += c).on('end', () => r.end(JSON.stringify(b.post(JSON.parse(t))))); }
-  else r.setHeader('content-type', 'text/html').end(q.url === '/demo' ? html : html.replace("API_URL = ''", "API_URL = '/api'"));
+  else r.setHeader('content-type', 'text/html').end(html.replace(/API_URL = '.*?'/, q.url === '/demo' ? "API_URL = ''" : "API_URL = '/api'"));
 }).listen(0, async () => {
   const U = 'http://localhost:' + srv.address().port, br = await chromium.launch();
   const ctx = await br.newContext({ viewport: { width: 390, height: 844 } }), p = await ctx.newPage(), err = [];
