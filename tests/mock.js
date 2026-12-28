@@ -18,7 +18,7 @@ class Range {
   constructor(s, r, c, h, w) { Object.assign(this, { s, r, c, h, w }); }
   map(f) { hitung.n++; return Array.from({ length: this.h }, (_, i) => Array.from({ length: this.w }, (_, j) => f(this.r - 1 + i, this.c - 1 + j, i, j))); }
   getValues() { return this.map((r, c) => (this.s.c[r] || [])[c] ?? ''); }
-  getDisplayValues() { return this.getValues().map(r => r.map(v => v instanceof Date ? fmt(v, this.s.ss.tz, 'dd/MM/yyyy HH:mm') : v === true ? 'TRUE' : v === false ? 'FALSE' : String(v))); }
+  getDisplayValues() { return this.getValues().map(r => r.map(v => v instanceof Date ? fmt(v, this.s.ss.tz || 'Etc/GMT', 'dd/MM/yyyy HH:mm') : v === true ? 'TRUE' : v === false ? 'FALSE' : String(v))); }
   getDisplayValue() { return this.getDisplayValues()[0][0]; } getFormulas() { return this.map(() => ''); }
   setValues(v) { if (v.length !== this.h || v.some(r => r.length !== this.w)) throw new Error('ukuran tidak cocok'); this.map((r, c, i, j) => { let x = v[i][j]; if (typeof x === 'string') { if (x[0] === "'") x = x.slice(1); else if (x[0] === '=' || x[0] === '+') throw new Error('RUMUS TERTULIS: ' + x); } (this.s.c[r] ??= [])[c] = x; }); return this; }
   setValue(v) { return this.setValues(this.map(() => v)); }
@@ -27,7 +27,7 @@ class Range {
   setDataValidation(v) { this.s.valid[this.c] = { v, r: this.r, h: this.h }; return this; }
 }
 const off = tz => tz === 'Asia/Jakarta' ? 7 : 0;
-function fmt(d, tz, f) { const x = new Date(d.getTime() + off(tz) * 36e5); return f.replace(/'T'/, 'T').replace('yyyy', x.getUTCFullYear()).replace('MM', p2(x.getUTCMonth() + 1)).replace('dd', p2(x.getUTCDate())).replace('HH', p2(x.getUTCHours())).replace('mm', p2(x.getUTCMinutes())); }
+function fmt(d, tz, f) { if (typeof tz !== 'string') throw new Error('Invalid argument: timeZone. Should be of type: String'); const x = new Date(d.getTime() + off(tz) * 36e5); return f.replace(/'T'/, 'T').replace('yyyy', x.getUTCFullYear()).replace('MM', p2(x.getUTCMonth() + 1)).replace('dd', p2(x.getUTCDate())).replace('HH', p2(x.getUTCHours())).replace('mm', p2(x.getUTCMinutes())); }
 module.exports = function (tabs, tz = 'Etc/GMT') {
   const ss = { tz, getSpreadsheetTimeZone: () => tz, getSheets: () => ss.s, getSheetByName: n => ss.s.find(x => x.name === n) || null, insertSheet: n => { const x = new Sheet(ss, n); ss.s.push(x); return x; } };
   ss.s = Object.entries(tabs).map(([n, r]) => new Sheet(ss, n, r));
@@ -39,7 +39,7 @@ module.exports = function (tabs, tz = 'Etc/GMT') {
     CacheService: { getScriptCache: () => ({ get: k => cache[k] ?? null, getAll: ks => Object.fromEntries(ks.filter(k => k in cache).map(k => [k, cache[k]])), put: (k, v) => { cache[k] = v; }, putAll: o => { for (const v of Object.values(o)) if (Buffer.byteLength(v) > 1e5) throw new Error('cache terlalu besar'); Object.assign(cache, o); } }) },
     LockService: { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }) },
     ContentService: { MimeType: {}, createTextOutput: t => ({ t, setMimeType() { return this; } }) },
-    Utilities: { sleep() {}, getUuid: () => crypto.randomUUID(), formatDate: fmt, parseDate: (s, z) => new Date(Date.parse(s + ':00Z') - off(z) * 36e5) } };
+    Utilities: { sleep() {}, getUuid: () => crypto.randomUUID(), formatDate: fmt, parseDate: (s, z) => { if (typeof z !== 'string') throw new Error('Invalid argument: timeZone. Should be of type: String'); return new Date(Date.parse(s + ':00Z') - off(z) * 36e5); } } };
   vm.createContext(g); vm.runInContext(fs.readFileSync(__dirname + '/../Code.gs', 'utf8'), g);
   return { ss, g, props, log, post: o => JSON.parse(g.doPost({ postData: { contents: JSON.stringify(o) } }).t) };
 };

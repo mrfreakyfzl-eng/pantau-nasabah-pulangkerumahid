@@ -11,7 +11,7 @@ var ZONA = 'Asia/Jakarta'; // semua jam di web memakai WIB
 
 var TAB = { riwayat: 'Riwayat Update', ceklis: 'Checklist Berkas', master: 'Master Berkas', faq: 'FAQ', marketing: 'Daftar Marketing' };
 var HARI_TANPA_KABAR = 14;
-var VERSI = 4; // terlihat saat URL /exec dibuka
+var VERSI = 5; // terlihat saat URL /exec dibuka
 var SIMPANAN_DETIK = 300; // salinan sementara supaya web cepat; dibuang tiap ada perubahan
 var FORMAT_WAKTU = 'dd/MM/yyyy HH:mm';
 
@@ -267,7 +267,7 @@ function data_(ss) {
     kunci_(function () { isiId_(u); });
     u = utama_(ss);
   }
-  var tz = ss.getSpreadsheetTimeZone(), st = staging_(ss), master = master_(ss), ceklis = bacaCeklis_(ss, master), info = infoCalon_(ss);
+  var tz = zonaSheet_(ss), st = staging_(ss), master = master_(ss), ceklis = bacaCeklis_(ss, master), info = infoCalon_(ss);
   var nasabah = barisNasabah_(u).map(function (b) {
     var s = bacaStatus_(b.tampil[u.kol.status], st.daftar), detail = [], hp = u.kol.hp === undefined ? '' : b.tampil[u.kol.hp];
     u.header.forEach(function (h, i) {
@@ -311,7 +311,7 @@ function ringkasan_(nasabah, riwayat, staging, master, sekarang) {
 /* ================= SIMPAN ================= */
 
 function simpanUpdate_(ss, q) {
-  var u = utama_(ss), tz = ss.getSpreadsheetTimeZone();
+  var u = utama_(ss), tz = zonaSheet_(ss);
   var b = barisNasabah_(u).filter(function (x) { return x.id === q.id; })[0];
   if (!q.id || !b) throw new Error('Nasabah tidak ditemukan. Muat ulang halaman.');
   if (norm_(b.marketing) !== norm_(q.marketing)) throw new Error('Nasabah ini bukan milik ' + q.marketing + '. Muat ulang halaman.');
@@ -572,6 +572,8 @@ function infoCalon_(ss) {
   return hasil;
 }
 function hp_(t) { var d = String(t || '').replace(/\D/g, '').replace(/^(62|0)/, ''); return d.length >= 8 ? d : ''; }
+/** Google bisa mengembalikan kosong untuk zona waktu spreadsheet; tanpa pengganti, semua pembacaan tanggal gagal. */
+function zonaSheet_(ss) { return ss.getSpreadsheetTimeZone() || 'Etc/GMT'; }
 function jamWib_(menit) { return Utilities.formatDate(new Date(Date.now() + menit * 60000), ZONA, "yyyy-MM-dd'T'HH:mm"); }
 function norm_(t) { return String(t || '').toLowerCase().replace(/[\s_*]+/g, ' ').trim(); }
 function waktuTeks_(v, tz) { return v instanceof Date ? Utilities.formatDate(v, tz, "yyyy-MM-dd'T'HH:mm") : ''; }

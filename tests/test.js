@@ -58,4 +58,8 @@ assert.equal(post({ aksi: 'data', kode: pin, sebagai: 'Ani' }).nasabah.length, 3
 assert(!JSON.stringify(post({ aksi: 'nama' })).includes(pin));
 for (let i = 0; i < 12; i++) post({ aksi: 'data', kode: 'tebak' + i, sebagai: 'Ani' }); // terkunci setelah 10 kali salah
 assert.match(post({ aksi: 'data', kode: pin, sebagai: 'Ani' }).pesan, /Terlalu banyak/); assert(post({ aksi: 'data', kode: admin }).ok);
+// zona waktu spreadsheet kosong: simpan dan baca tanggal tetap jalan
+const z = buat(buat.contoh(), null); z.g.siapkan(); const zk = z.props.KODE_TIM, zd = z.post({ aksi: 'data', kode: zk, sebagai: 'Ani' });
+assert(zd.ok, zd.pesan); const zw = zd.sekarang, zu = z.post({ aksi: 'update', kode: zk, sebagai: 'Ani', id: zd.nasabah[0].id, waktu: zw, status: '1', kondisi: 'x', berkas: [] });
+assert(zu.ok, zu.pesan); assert.equal(zu.nasabah[0].update, zw); assert(z.post({ aksi: 'nama' }).ok);
 console.log('Semua tes backend lulus');
