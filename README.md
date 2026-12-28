@@ -23,11 +23,11 @@ Lakukan di komputer, dengan akun Google pemilik spreadsheet.
 
 Salin URL yang berakhiran `/exec`.
 
-**4. Sambungkan web.** Di `index.html`, tempel URL tadi ke `const API_URL = '';`. Selama masih kosong, web memakai data contoh.
+**4. Sambungkan web.** Di `index.html`, tempel URL tadi ke `const API_URL = '';`. 
 
 **5. Aktifkan GitHub Pages.** Settings > Pages > Deploy from a branch > `main` / root.
 
-**6. Bagikan.** Buka web > Admin > masukkan PIN > **Salin tautan tim**, lalu kirim ke marketing.
+**6. Bagikan.** Buka web > Admin > masuk dengan PIN admin > **Salin tautan tim**, lalu kirim ke marketing.
 
 ## Yang berubah di spreadsheet saat `siapkan` dijalankan
 
@@ -37,9 +37,12 @@ Salin URL yang berakhiran `/exec`.
 
 ## Perlu diketahui
 
-- Satu kode dipakai bersama satu tim, jadi marketing bisa memilih nama rekan lain dan melihat semua nasabah. Jika ada yang keluar dari tim, ganti kode lewat menu Pantau KPR.
+- Marketing masuk dengan kode tim, memilih nama, lalu hanya menerima data nasabahnya sendiri. Penyaringan terjadi di skrip, bukan di tampilan.
+- Tanpa PIN, marketing masih bisa memilih nama rekannya. Untuk mencegahnya: Pantau KPR > **3. Buat PIN tiap marketing**, lalu bagikan PIN dari tab `Daftar Marketing` secara pribadi.
+- Dashboard dan billboard hanya berisi jumlah, tanpa nama nasabah dan marketing. Rekap per marketing ada di menu Admin.
+- Jika ada yang keluar dari tim, ganti kode tim dan hapus atau ganti PIN-nya.
 - Update dengan tanggal mundur masuk ke riwayat, tetapi tidak menimpa status yang lebih baru.
-- Setelah mengubah `Code.gs`: Terapkan > Kelola deployment > edit > Versi baru. URL tetap sama.
+- Setelah mengubah `Code.gs`: Terapkan > Kelola deployment > ikon pensil > Versi: **Versi baru** > Terapkan. Jangan membuat deployment baru: URL lama akan tetap menjalankan skrip lama.
 
 ## Tes
 

@@ -75,6 +75,7 @@ function onOpen() {
   SpreadsheetApp.getUi().createMenu('Pantau KPR')
     .addItem('1. Siapkan spreadsheet', 'siapkan')
     .addItem('2. Lihat kode akses', 'lihatKode')
+    .addItem('3. Buat PIN tiap marketing', 'buatPinMarketing')
     .addItem('Ganti kode tim', 'gantiKodeTim')
     .addItem('Ganti PIN admin', 'gantiPinAdmin')
     .addToUi();
@@ -87,7 +88,7 @@ function siapkan() {
   buatTab_(ss, TAB.ceklis, ['ID Nasabah', 'Nama Nasabah', 'Marketing', 'Kelengkapan', 'Update Terakhir']);
   buatTab_(ss, TAB.master, ['Kelompok', 'Berkas', 'Keterangan', 'Wajib'], MASTER_BAWAAN);
   buatTab_(ss, TAB.faq, ['Kategori', 'Pertanyaan', 'Jawaban'], FAQ_BAWAAN);
-  buatTab_(ss, TAB.marketing, ['Nama Marketing']);
+  buatTab_(ss, TAB.marketing, ['Nama Marketing', 'PIN']);
 
   var u = cariUtama_(ss);
   if (!u) {
@@ -129,6 +130,21 @@ function siapkan() {
   pesan_('Selesai. Tab data nasabah yang dipakai: "' + u.sheet.getName() + '".\n\n' + teksKode_());
 }
 
+/** Opsional. Mengisi PIN 6 angka untuk marketing yang belum punya; PIN lama tidak berubah. */
+function buatPinMarketing() {
+  var ss = SpreadsheetApp.getActive(), sh = ss.getSheetByName(TAB.marketing);
+  var punya = daftarPin_(ss), n = 0;
+  sh.getRange(1, 1, 1, 2).setValues([['Nama Marketing', 'PIN']]).setFontWeight('bold').setBackground('#0f4c3a').setFontColor('#ffffff');
+  daftarMarketing_(ss, barisNasabah_(utama_(ss))).forEach(function (m) {
+    if (punya[norm_(m)]) return;
+    var nama = tabel_(ss, TAB.marketing, 1).map(function (r) { return norm_(r[0]); }), i = nama.indexOf(norm_(m));
+    var baris = i >= 0 ? i + 2 : nama.length + 2;
+    sh.getRange(baris, 1, 1, 2).setValues([[aman_(m), String(100000 + parseInt(acak_(8), 16) % 900000)]]);
+    n++;
+  });
+  pesan_(n + ' PIN baru dibuat. Lihat di tab "' + TAB.marketing + '", lalu kirim ke tiap marketing secara pribadi.\n\nUntuk mematikan PIN seseorang, kosongkan selnya.');
+}
+
 function lihatKode() { pesan_(teksKode_()); }
 function gantiKodeTim() { ganti_('KODE_TIM', 'Kode tim baru (minimal 6 karakter):'); }
 function gantiPinAdmin() { ganti_('PIN_ADMIN', 'PIN admin baru (minimal 6 karakter):'); }
@@ -158,15 +174,38 @@ function doPost(e) {
     var q = JSON.parse(e.postData.contents);
     var peran = cekKode_(q.kode);
     if (!peran) { Utilities.sleep(1000); return json_({ ok: false, kodeSalah: true, pesan: 'Kode akses salah.' }); }
-    var ss = SpreadsheetApp.getActive();
+    var ss = SpreadsheetApp.getActive(), siapa = '';
+    if (peran === 'tim' && q.sebagai) {
+      siapa = daftarMarketing_(ss, barisNasabah_(utama_(ss))).filter(function (m) { return norm_(m) === norm_(q.sebagai); })[0];
+      if (!siapa) return json_({ ok: false, namaSalah: true, pesan: 'Nama itu sudah tidak terdaftar. Pilih nama lagi.' });
+      var pin = daftarPin_(ss)[norm_(siapa)];
+      if (pin && String(q.pin || '').trim() !== pin) {
+        if (q.pin) Utilities.sleep(1000);
+        return json_({ ok: false, pinSalah: true, pesan: q.pin ? 'PIN salah.' : 'Masukkan PIN Anda.' });
+      }
+    }
     if (q.aksi === 'data') { /* hanya membaca */ }
-    else if (q.aksi === 'update') kunci_(function () { simpanUpdate_(ss, q); });
+    else if (q.aksi === 'update') {
+      if (peran === 'tim') { // marketing hanya bisa mengisi nasabahnya sendiri
+        if (!siapa) throw new Error('Pilih nama Anda dulu.');
+        q.marketing = siapa;
+      }
+      kunci_(function () { simpanUpdate_(ss, q); });
+    }
     else if (q.aksi === 'nasabah') {
       if (peran !== 'admin') throw new Error('Hanya admin yang bisa mengubah data nasabah.');
       kunci_(function () { simpanNasabah_(ss, q); });
     } else throw new Error('Permintaan tidak dikenal.');
-    var d = data_(ss);
-    d.ok = true; d.peran = peran;
+    var d = data_(ss), daftar = daftarPin_(ss);
+    d.ok = true; d.peran = peran; d.sebagai = siapa;
+    if (peran === 'tim') { // data nasabah marketing lain tidak pernah dikirim ke perangkat
+      d.berpin = d.marketing.filter(function (m) { return daftar[norm_(m)]; });
+      d.nasabah = d.nasabah.filter(function (n) { return siapa && norm_(n.marketing) === norm_(siapa); });
+      var milik = {};
+      d.nasabah.forEach(function (n) { milik[n.id] = 1; });
+      d.riwayat = d.riwayat.filter(function (x) { return milik[x.id]; });
+      d.kolomAdmin = [];
+    }
     if (peran === 'admin') d.kodeTim = PropertiesService.getScriptProperties().getProperty('KODE_TIM');
     return json_(d);
   } catch (err) {
@@ -205,11 +244,33 @@ function data_(ss) {
       update: waktuTeks_(b.nilai[u.kol.update], tz), kondisi: b.tampil[u.kol.kondisi], rencana: b.tampil[u.kol.rencana], hp: hp, detail: detail, berkas: ceklis[b.id] || []
     };
   });
+  var riwayat = riwayat_(ss, tz), sekarang = jamWib_(0);
   return {
-    sekarang: jamWib_(0),
+    ringkasan: ringkasan_(nasabah, riwayat, st.daftar, master, sekarang),
+    sekarang: sekarang,
     hariTanpaKabar: HARI_TANPA_KABAR,
     marketing: daftarMarketing_(ss, nasabah), staging: st.daftar, master: master, nasabah: nasabah,
-    kolomAdmin: kolomAdmin_(u), riwayat: riwayat_(ss, tz), faq: tabel_(ss, TAB.faq, 3).map(function (r) { return { kategori: r[0], tanya: r[1], jawab: r[2] }; }).filter(function (f) { return f.tanya; })
+    kolomAdmin: kolomAdmin_(u), riwayat: riwayat, faq: tabel_(ss, TAB.faq, 3).map(function (r) { return { kategori: r[0], tanya: r[1], jawab: r[2] }; }).filter(function (f) { return f.tanya; })
+  };
+}
+
+/** Isi dashboard: hanya jumlah, tanpa nama nasabah maupun marketing. */
+function ringkasan_(nasabah, riwayat, staging, master, sekarang) {
+  var peta = {}, wajib = master.filter(function (m) { return m.wajib; }), hari = function (t) { return Date.parse(t.slice(0, 10) + 'T00:00Z') / 864e5; };
+  staging.forEach(function (s) { peta[s.kode] = s; });
+  var hitung = function (f) { return nasabah.filter(f).length; }, st = function (n) { return peta[n.status] || {}; };
+  var proses = nasabah.filter(function (n) { return st(n).berkas && !st(n).approval; });
+  var kurang = wajib.map(function (m) { return [m.nama, proses.filter(function (n) { return n.berkas.indexOf(m.nama) < 0; }).length]; });
+  return {
+    total: nasabah.length,
+    hariIni: hitung(function (n) { return n.update.slice(0, 10) === sekarang.slice(0, 10); }),
+    approval: hitung(function (n) { return st(n).approval; }),
+    tindak: hitung(function (n) { return st(n).diam || (n.update && !st(n).approval && hari(sekarang) - hari(n.update) >= HARI_TANPA_KABAR); }),
+    staging: staging.map(function (s) { return [s.kode, s.nama, hitung(function (n) { return n.status === s.kode; })]; })
+      .concat([['kosong', 'Belum diisi', hitung(function (n) { return !n.status; })]]),
+    berkas: { jumlah: proses.length, lengkap: proses.filter(function (n) { return wajib.every(function (m) { return n.berkas.indexOf(m.nama) >= 0; }); }).length,
+      kurang: kurang.filter(function (k) { return k[1]; }).sort(function (a, b) { return b[1] - a[1]; }) },
+    aktivitas: riwayat.slice(0, 8).map(function (x) { return { waktu: x.waktu, status: x.status }; })
   };
 }
 
@@ -430,6 +491,11 @@ function daftarMarketing_(ss, nasabah) {
     if (m && !ada[norm_(m)]) { ada[norm_(m)] = 1; h.push(m); }
   });
   return h.sort(function (a, b) { return a.localeCompare(b); });
+}
+function daftarPin_(ss) {
+  var h = {};
+  tabel_(ss, TAB.marketing, 2).forEach(function (r) { if (r[0] && r[1]) h[norm_(r[0])] = r[1]; });
+  return h;
 }
 function riwayat_(ss, tz) {
   var sh = ss.getSheetByName(TAB.riwayat);
