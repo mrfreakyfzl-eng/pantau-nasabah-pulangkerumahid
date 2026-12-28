@@ -102,7 +102,7 @@ const simpan = { ambil: k => { try { return localStorage.getItem('pn_' + k) || '
 const wib = () => new Date().toLocaleString('sv-SE', { timeZone: 'Asia/Jakarta' }).replace(' ', 'T').slice(0, 16);
 
 let D = null, galat = '', sibuk = false, layar = 'isi', kode = '', terakhir = '';
-let sebagai = simpan.ambil('sebagai'), pin = simpan.ambil('pin'), mintaPin = '';
+let sebagai = simpan.ambil('sebagai'), pin = simpan.ambil('pin'), mintaPin = '', isiPin = '';
 let F = formBaru(''), saring = { m: '', s: '', q: '' }, edit = null, faqCari = '';
 function formBaru(marketing) { return { marketing, id: '', waktu: '', status: '', berkas: new Set(), kondisi: '', rencana: '', cari: '', selesai: null }; }
 
@@ -121,27 +121,51 @@ async function panggil(aksi, isi = {}) {
   } catch { return { ok: false, jaringan: true, pesan: 'Tidak bisa terhubung ke spreadsheet. Cek internet, lalu coba lagi.' }; }
   finally { clearTimeout(t); }
 }
+// Data terakhir disimpan di perangkat supaya web langsung tampil, lalu diperbarui di belakang.
+// Marketing: hanya nasabahnya sendiri. Admin: hilang saat tab ditutup. Terhapus saat Keluar.
+const gudang = () => D?.peran === 'admin' ? sessionStorage : localStorage;
+function pasang(r) { D = r; terakhir = wib().slice(11); if (!r.ringan) try { hapusSalinan(); gudang().setItem('pn_data', JSON.stringify(r)); } catch {} }
+function hapusSalinan() { try { localStorage.removeItem('pn_data'); sessionStorage.removeItem('pn_data'); } catch {} }
+function pakaiSalinan() {
+  try {
+    const t = kode && (sessionStorage.getItem('pn_data') || localStorage.getItem('pn_data')), d = t && JSON.parse(t);
+    if (d?.ringkasan && (d.sebagai || '') === sebagai) { D = { ...d, sekarang: wib() }; F.marketing = D.sebagai; segar = true; }
+  } catch {}
+}
+let urut = 0, segar = false; // hanya jawaban terbaru yang dipakai; segar = sedang memperbarui salinan
 async function muat(diam) {
   if (!kode) return gambar();
-  const r = await panggil('data');
+  const ini = ++urut, r = await panggil('data');
+  if (ini !== urut) return;
+  const lama = segar; segar = false;
   if (r.ok && !r.ringkasan) { D = null; galat = 'Skrip di spreadsheet belum versi terbaru. Admin: perbarui Code.gs, lalu terbitkan versi baru.'; return gambar(); }
   if (r.pinSalah || r.namaSalah) { // PIN baru dipasang atau diganti, atau nama dihapus admin
     if (r.pinSalah) mintaPin = sebagai;
-    lupaNama(); galat = r.pesan; return muatRingkas();
+    lupaNama(); hapusSalinan(); D = null; galat = r.pesan; return masuk();
   }
-  if (r.ok) { D = r; if (!diam || !F.id) F.marketing = r.sebagai || F.marketing; galat = ''; terakhir = wib().slice(11); }
-  else if (r.kodeSalah) { D = null; kode = ''; simpan.taruh('kode', ''); galat = 'Kode akses salah atau sudah diganti. Minta kode terbaru ke admin.'; }
+  if (r.ok) { pasang(r); if (!F.id) F.marketing = r.sebagai || F.marketing; galat = ''; }
+  else if (r.kodeSalah) { D = null; kode = ''; simpan.taruh('kode', ''); hapusSalinan(); galat = 'Kode akses salah atau sudah diganti. Minta kode terbaru ke admin.'; }
   else galat = r.pesan;
   // pembaruan otomatis tidak boleh mengganggu orang yang sedang mengetik
-  if (!diam || ['dashboard', 'billboard'].includes(layar) || r.kodeSalah) gambar();
+  if (!diam || (lama && !F.id && !F.selesai && !edit) || ['dashboard', 'billboard'].includes(layar) || r.kodeSalah) gambar(); else if (lama) jam();
 }
-setInterval(() => { if (!document.hidden && D && !sibuk) muat(true); }, 30000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden && D && !sibuk) muat(true); });
+// Login: daftar nama dulu, data lengkap menyusul di belakang
+async function masuk() {
+  const ini = ++urut, r = await panggil('masuk');
+  if (ini !== urut) return;
+  if (r.ok) { pasang({ hariTanpaKabar: 14, sekarang: wib(), staging: [], master: [], nasabah: [], riwayat: [], faq: [], kolomAdmin: [], berpin: [], sebagai: '', ...r }); gambar(); }
+  else if (r.kodeSalah || r.jaringan) {
+    if (r.kodeSalah) { kode = ''; simpan.taruh('kode', ''); galat = 'Kode akses salah atau sudah diganti. Minta kode terbaru ke admin.'; } else galat = r.pesan;
+    return gambar();
+  }
+  return muat(); // skrip lama yang belum mengenal 'masuk' juga lewat sini
+}
+setInterval(() => { if (!document.hidden && D && !D.ringan && !sibuk) muat(true); }, 30000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && D && !D.ringan && !sibuk) muat(true); });
 setInterval(jam, 5000);
-function jam() { $('#jam').textContent = layar === 'billboard' ? tgl(wib()) + ' WIB' : ''; }
+function jam() { $('#jam').textContent = layar === 'billboard' ? tgl(wib()) + ' WIB' : segar ? 'Memperbarui data...' : ''; }
 
-function lupaNama() { sebagai = pin = ''; simpan.taruh('sebagai', ''); simpan.taruh('pin', ''); F = formBaru(''); saring = { m: '', s: '', q: '' }; }
-async function muatRingkas() { const r = await panggil('data'); if (r.ok && r.ringkasan) { D = r; terakhir = wib().slice(11); } gambar(); }
+function lupaNama() { sebagai = pin = isiPin = ''; simpan.taruh('sebagai', ''); simpan.taruh('pin', ''); F = formBaru(''); saring = { m: '', s: '', q: '' }; }
 
 /* ---------- bantuan ---------- */
 const nas = id => D.nasabah.find(n => n.id === id);
@@ -168,8 +192,9 @@ function gambar() {
   const menu = [['isi', 'Isi Update'], ['nasabah', admin ? 'Nasabah' : 'Nasabah Saya'], ['dashboard', 'Dashboard'], ['faq', 'FAQ'], ...(admin ? [['admin', 'Admin']] : [])];
   $('#nav').innerHTML = D ? menu.map(([k, t]) => `<button data-ke="${k}" ${layar === k ? 'aria-current="page"' : ''}>${t}</button>`).join('') : '';
   const salah = galat ? `<div class="salah" role="alert">${e(galat)}</div>` : '';
-  if (!D) $('#isi').innerHTML = `<div class="sempit">${salah}${!kode ? vKode() : galat ? '<button class="tbl" data-a="muat">Coba lagi</button>' : '<p class="kartu">Memuat data dari spreadsheet...</p>'}</div>`;
+  if (!D) $('#isi').innerHTML = `<div class="sempit">${salah}${!kode ? vKode() : galat ? '<button class="tbl" data-a="muat">Coba lagi</button>' : '<p class="kartu">Memeriksa kode...</p>'}</div>`;
   else if (!admin && !D.sebagai && ['isi', 'nasabah'].includes(layar)) $('#isi').innerHTML = `<div class="sempit">${salah}${vPilih()}</div>`;
+  else if (D.ringan) $('#isi').innerHTML = `<div class="sempit">${salah}${galat ? '<button class="tbl" data-a="muat">Coba lagi</button>' : '<p class="kartu">Kode benar. Memuat data...</p>'}</div>`;
   else $('#isi').innerHTML = salah + { isi: vIsi, nasabah: vNasabah, dashboard: vDashboard, billboard: vDashboard, faq: vFaq, admin: vAdmin }[layar]();
   jam();
   const f = fokus && document.getElementById(fokus);
@@ -183,7 +208,7 @@ function vPilih() {
   const perlu = mintaPin && D.berpin.includes(mintaPin);
   return `<form class="kartu" data-f="nama"><h2>Siapa nama Anda?</h2><p class="redup">Yang tampil hanya nasabah yang Anda pegang.</p>
     <select id="p-m" data-pilih aria-label="Nama marketing" required>${pilihan(D.marketing, mintaPin, 'Pilih nama Anda')}</select>
-    ${perlu ? '<label class="l" for="p-pin">PIN Anda</label><input id="p-pin" type="password" inputmode="numeric" autocomplete="off" required><p class="redup">PIN diberikan oleh admin. Cukup sekali di perangkat ini.</p>' : ''}
+    ${perlu ? '<label class="l" for="p-pin">PIN Anda</label><input id="p-pin" value="${e(isiPin)}" data-pin type="password" inputmode="numeric" autocomplete="off" required><p class="redup">PIN diberikan oleh admin. Cukup sekali di perangkat ini.</p>' : ''}
     <br><br><div id="galat-form"></div><button class="tbl penuh" ${mintaPin ? '' : 'disabled'}>Lanjut</button></form>`;
 }
 
@@ -284,8 +309,8 @@ document.addEventListener('click', async ev => {
   else if (d.salin !== undefined) { const t = b.textContent; try { await navigator.clipboard.writeText(d.salin); b.textContent = 'Tersalin'; } catch { prompt('Salin teks ini:', d.salin); } setTimeout(() => b.textContent = t, 1500); }
   else if (d.a === 'ganti' || d.a === 'lagi') { F = formBaru(F.marketing); gambar(); scrollTo(0, 0); }
   else if (d.a === 'bataledit') { edit = null; gambar(); }
-  else if (d.a === 'gantinama') { lupaNama(); mintaPin = ''; D = null; gambar(); await muat(); }
-  else if (d.a === 'keluar') { lupaNama(); mintaPin = galat = kode = ''; simpan.taruh('kode', ''); edit = null; layar = 'isi'; D = null; gambar(); }
+  else if (d.a === 'gantinama') { const d = D; lupaNama(); hapusSalinan(); mintaPin = ''; D = { ...d, sebagai: '', nasabah: [], riwayat: [] }; gambar(); }
+  else if (d.a === 'keluar') { urut++; hapusSalinan(); lupaNama(); mintaPin = galat = kode = ''; simpan.taruh('kode', ''); edit = null; layar = 'isi'; D = null; gambar(); }
 });
 document.addEventListener('change', ev => {
   const t = ev.target;
@@ -293,12 +318,13 @@ document.addEventListener('change', ev => {
   else if (t.name === 'status') { F.status = t.value; gambar(); }
   else if (t.name === 'berkas') { t.checked ? F.berkas.add(t.value) : F.berkas.delete(t.value); $('#hitung').textContent = `${lengkap([...F.berkas])} dari ${wajib().length}`; }
   else if (t.dataset.i === 'marketing') { F = formBaru(t.value); gambar(); }
-  else if (t.dataset.pilih !== undefined) { mintaPin = t.value; galat = ''; gambar(); }
+  else if (t.dataset.pilih !== undefined) { mintaPin = t.value; isiPin = ''; galat = ''; gambar(); }
   else if (t.dataset.c && t.tagName === 'SELECT') { saring[t.dataset.c] = t.value; gambar(); }
 });
 document.addEventListener('input', ev => {
   const t = ev.target, i = t.dataset.i;
-  if (i === 'cari') { F.cari = t.value; gambar(); }
+  if (t.dataset.pin !== undefined) isiPin = t.value;
+  else if (i === 'cari') { F.cari = t.value; gambar(); }
   else if (i === 'tgl') F.waktu = t.value + F.waktu.slice(10);
   else if (i === 'jam') F.waktu = F.waktu.slice(0, 11) + t.value;
   else if (i === 'kondisi' || i === 'rencana') F[i] = t.value;
@@ -309,37 +335,40 @@ document.addEventListener('submit', async ev => {
   ev.preventDefault();
   const f = ev.target.dataset.f;
   if (sibuk) return;
-  if (f === 'kode') { kode = $('#kode').value.trim(); galat = ''; simpan.taruh('kode', kode); gambar(); return muat(); }
+  if (f === 'kode') { kode = $('#kode').value.trim(); galat = ''; simpan.taruh('kode', kode); gambar(); return masuk(); }
   if (f === 'nama') {
     const tombol = ev.target.querySelector('.tbl'), p = $('#p-pin')?.value.trim() || '';
     sibuk = true; tombol.disabled = true; tombol.textContent = 'Membuka...';
+    urut++;
     const r = await panggil('data', { sebagai: mintaPin, pin: p }); sibuk = false;
     if (!r.ok) { tombol.disabled = false; tombol.textContent = 'Lanjut'; return pesanForm(r.pesan); }
-    sebagai = r.sebagai; pin = p; mintaPin = galat = ''; simpan.taruh('sebagai', sebagai); simpan.taruh('pin', pin);
-    D = r; F = formBaru(sebagai); gambar(); return scrollTo(0, 0);
+    sebagai = r.sebagai; pin = p; mintaPin = isiPin = galat = ''; simpan.taruh('sebagai', sebagai); simpan.taruh('pin', pin);
+    pasang(r); F = formBaru(sebagai); gambar(); return scrollTo(0, 0);
   }
   let r;
   if (f === 'update') {
     if (!F.status) return pesanForm('Pilih status staging dulu.');
     const n = nas(F.id), s = stg(F.status);
     if (F.waktu > wib()) return pesanForm('Tanggal dan jam tidak boleh di masa depan.');
-    sibuk = true; gambar();
+    sibuk = true; urut++; gambar();
     r = await panggil('update', { id: F.id, marketing: F.marketing, waktu: F.waktu, status: F.status, berkas: [...F.berkas], kondisi: F.kondisi, rencana: F.rencana });
     sibuk = false;
-    if (r.ok) { D = r; F.selesai = { nama: n.nama, status: s.nama }; }
+    if (r.ok) { pasang(r); F.selesai = { nama: n.nama, status: s.nama }; }
   } else if (f === 'nasabah') {
     const isi = Object.fromEntries(new FormData(ev.target)), tombol = ev.target.querySelector('.tbl');
-    sibuk = true; tombol.disabled = true; tombol.textContent = 'Menyimpan...';
+    sibuk = true; urut++; tombol.disabled = true; tombol.textContent = 'Menyimpan...';
     r = await panggil('nasabah', { id: edit || '', isi }); sibuk = false;
     if (!r.ok) { tombol.disabled = false; tombol.textContent = edit ? 'Simpan perubahan' : 'Tambah nasabah'; return pesanForm(r.pesan); }
-    D = r; edit = null; gambar(); scrollTo(0, 0);
+    pasang(r); edit = null; gambar(); scrollTo(0, 0);
     return $('#isi').insertAdjacentHTML('afterbegin', '<div class="sempit"><div class="info" role="status" style="margin:0 0 14px">Data nasabah tersimpan di spreadsheet.</div></div>');
   }
   gambar();
   if (r && !r.ok) pesanForm(r.pesan + ' Isian Anda belum hilang.'); else scrollTo(0, 0);
 });
 
-gambar(); muat();
+pakaiSalinan();
+gambar();
+if (D) muat(true); else if (kode && !sebagai) masuk(); else if (kode) muat(); else fetch(API_URL).catch(() => {}); // membangunkan skrip selagi kode diketik
 </script>
 </body>
 </html>

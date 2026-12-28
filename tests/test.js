@@ -32,7 +32,7 @@ d = post({ aksi: 'nasabah', kode: admin, isi }); assert(d.ok, d.pesan); assert.e
 assert.match(post({ aksi: 'nasabah', kode: admin, isi }).pesan, /sudah terdaftar/);
 d = post({ aksi: 'nasabah', kode: admin, id: 'N0004', isi: { ...isi, Marketing: 'Citra' } }); assert.equal(d.nasabah[3].marketing, 'Citra'); assert(d.marketing.includes('Citra'));
 // baris yang ditambah langsung di spreadsheet (termasuk salinan ID) ikut terbaca
-M.c.push(['Ani', 'Uji Lima', '', '2', '', '', 'N0001']);
+M.c.push(['Ani', 'Uji Lima', '', '2', '', '', 'N0001']); g.onEdit();
 d = post({ aksi: 'data', kode: admin }); assert.equal(d.nasabah[4].id, 'N0005'); assert.equal(d.nasabah[4].status, '2');
 // marketing: tidak ada data nasabah maupun nama marketing lain yang ikut terkirim
 const rahasia = /Uji|08120|\+62|"kodeTim"|N000\d/;
@@ -44,6 +44,13 @@ assert(post({ aksi: 'data', kode: tim, sebagai: 'Orang Lain' }).namaSalah);
 assert.match(post({ aksi: 'update', kode: tim, id: 'N0001', marketing: 'Ani', waktu: w, status: '1' }).pesan, /Pilih nama/);
 assert.match(post({ aksi: 'update', kode: tim, sebagai: 'Bayu', marketing: 'Ani', id: 'N0001', waktu: w, status: '1' }).pesan, /bukan milik/);
 assert(post({ aksi: 'update', kode: tim, sebagai: 'Ani', id: 'N0002', waktu: w, status: '1' }).ok);
+// login ringan dan salinan sementara
+const m = post({ aksi: 'masuk', kode: tim }); assert.deepEqual(m.marketing, ['Ani', 'Bayu', 'Citra']); assert(!rahasia.test(JSON.stringify(m)));
+assert(post({ aksi: 'masuk', kode: 'x' }).kodeSalah);
+const baca = f => { const n = buat.hitung.n; f(); return buat.hitung.n - n; };
+g.onEdit(); const dingin = baca(() => post({ aksi: 'data', kode: admin })), hangat = baca(() => post({ aksi: 'data', kode: admin }));
+assert(hangat <= 1, 'hangat ' + hangat); console.log('Pembacaan sheet: tanpa salinan', dingin, '| dengan salinan', hangat);
+const lain = ss.getSheetByName('Rekap'); lain.getDataRange = () => { throw new Error('tab lain ikut dibaca'); }; g.onEdit(); assert(post({ aksi: 'data', kode: admin }).ok);
 // PIN per marketing (opsional)
 g.buatPinMarketing(); const P = ss.getSheetByName('Daftar Marketing'), pin = P.c.find(r => r[0] === 'Ani')[1]; g.buatPinMarketing();
 assert.equal(P.c.filter(r => r[0] === 'Ani').length, 1); assert.equal(P.c.find(r => r[0] === 'Ani')[1], pin); assert.match(pin, /^\d{6}$/);

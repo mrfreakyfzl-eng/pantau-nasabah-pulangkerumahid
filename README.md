@@ -42,6 +42,8 @@ Salin URL yang berakhiran `/exec`.
 - Dashboard dan billboard hanya berisi jumlah, tanpa nama nasabah dan marketing. Rekap per marketing ada di menu Admin.
 - Jika ada yang keluar dari tim, ganti kode tim dan hapus atau ganti PIN-nya.
 - Update dengan tanggal mundur masuk ke riwayat, tetapi tidak menimpa status yang lebih baru.
+- Supaya cepat, skrip menyimpan salinan data maksimal 5 menit. Perubahan lewat web atau diketik di spreadsheet langsung membuang salinan itu; menghapus baris bisa baru terlihat setelah 5 menit.
+- Buka URL `/exec` di browser untuk melihat `versi` skrip yang aktif.
 - Setelah mengubah `Code.gs`: Terapkan > Kelola deployment > ikon pensil > Versi: **Versi baru** > Terapkan. Jangan membuat deployment baru: URL lama akan tetap menjalankan skrip lama.
 
 ## Tes

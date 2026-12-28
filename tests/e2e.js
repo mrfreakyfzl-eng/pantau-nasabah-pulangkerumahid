@@ -2,8 +2,9 @@
 const http = require('http'), fs = require('fs'), assert = require('assert'), buat = require('./mock'), { chromium } = require('playwright');
 const out = process.argv[2], b = buat(buat.contoh()); b.g.siapkan();
 const html = fs.readFileSync(__dirname + '/../index.html', 'utf8');
+let jeda = 0;
 const srv = http.createServer((q, r) => {
-  if (q.method === 'POST') { let t = ''; q.on('data', c => t += c).on('end', () => r.end(JSON.stringify(b.post(JSON.parse(t))))); }
+  if (q.method === 'POST') { let t = ''; q.on('data', c => t += c).on('end', () => setTimeout(() => r.end(JSON.stringify(b.post(JSON.parse(t)))), jeda)); }
   else r.setHeader('content-type', 'text/html').end(html.replace(/API_URL = '.*?'/, "API_URL = '/api'"));
 }).listen(0, async () => {
   const U = 'http://localhost:' + srv.address().port, br = await chromium.launch();
@@ -25,14 +26,16 @@ const srv = http.createServer((q, r) => {
     await p.click('nav >> text=Nasabah Saya'); assert.equal(await p.locator('details').count(), 2); await p.click('summary:has-text("Uji Satu")'); await p.waitForSelector('text=Takeover dari bank X'); await foto('3-nasabah');
     await p.click('nav >> text=Dashboard'); await bersih(); assert(!/Ani|Bayu/.test(await p.innerText('main'))); await foto('4-dashboard');
     await p.click('nav >> text=FAQ'); await p.type('#q-f', 'ppjb'); assert.equal(await p.locator('details').count(), 1);
+    // dibuka lagi: langsung tampil dari salinan, walaupun server lambat
+    jeda = 1500; await p.goto('about:blank'); await p.goto(U + '/#isi'); await p.waitForSelector('label:has-text("Uji Satu")', { timeout: 700 }); await p.waitForTimeout(1700); jeda = 0;
     // PIN dipasang belakangan: perangkat yang sudah masuk diminta PIN
-    b.g.buatPinMarketing(); await p.goto('about:blank'); await p.goto(U + '/'); await p.waitForSelector('#p-pin'); await foto('5-pin');
+    b.g.buatPinMarketing(); await p.goto('about:blank'); await p.goto(U + '/#isi'); await p.waitForSelector('#p-pin'); await foto('5-pin');
     await p.fill('#p-pin', '111'); await p.click('form button'); await p.waitForSelector('text=PIN salah');
     await p.fill('#p-pin', b.ss.getSheetByName('Daftar Marketing').c.find(r => r[0] === 'Ani')[1]); await p.click('form button'); await p.waitForSelector('text=Masuk sebagai Ani');
     await p.reload(); await p.waitForSelector('text=Masuk sebagai Ani');
-    await p.click('text=Ganti nama'); await p.waitForSelector('#p-m'); assert(!(await p.content()).includes('Uji'));
+    await p.click('text=Ganti nama'); await p.waitForSelector('#p-m'); assert(!(await p.content()).includes('Uji')); assert(!(await p.evaluate(() => JSON.stringify(localStorage))).includes('Uji'));
     // admin
-    await p.click('header >> text=Keluar'); await p.fill('#kode', b.props.PIN_ADMIN); await p.click('form button'); await p.click('nav >> text=Admin');
+    await p.click('header >> text=Keluar'); await p.fill('#kode', b.props.PIN_ADMIN); await p.click('form button'); await p.click('nav >> text=Admin'); await p.waitForSelector('#a-0'); assert(!(await p.evaluate(() => JSON.stringify(localStorage))).includes('Uji'));
     await p.fill('#a-0', 'Bayu'); await p.fill('#a-1', 'Uji Baru'); await p.fill('#a-2', '+62 812-0000-0009'); await foto('6-admin');
     await p.click('form button'); await p.waitForSelector('text=Data nasabah tersimpan');
     await p.click('nav >> text=Dashboard'); await bersih(); await p.click('button.bar:has-text("Belum diisi")'); assert.equal(await p.locator('details').count(), 3);

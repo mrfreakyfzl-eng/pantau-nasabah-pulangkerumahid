@@ -13,9 +13,10 @@ class Sheet {
   appendRow(r) { this.getRange(this.getLastRow() + 1, 1, 1, r.length).setValues([r]); }
   getRange(r, c, h = 1, w = 1) { if (r < 1 || c < 1 || h < 1 || w < 1 || r + h - 1 > this.max || c + w - 1 > this.cols) throw new Error(`rentang salah ${this.name} ${r},${c},${h},${w}`); return new Range(this, r, c, h, w); }
 }
+const hitung = { n: 0 };
 class Range {
   constructor(s, r, c, h, w) { Object.assign(this, { s, r, c, h, w }); }
-  map(f) { return Array.from({ length: this.h }, (_, i) => Array.from({ length: this.w }, (_, j) => f(this.r - 1 + i, this.c - 1 + j, i, j))); }
+  map(f) { hitung.n++; return Array.from({ length: this.h }, (_, i) => Array.from({ length: this.w }, (_, j) => f(this.r - 1 + i, this.c - 1 + j, i, j))); }
   getValues() { return this.map((r, c) => (this.s.c[r] || [])[c] ?? ''); }
   getDisplayValues() { return this.getValues().map(r => r.map(v => v instanceof Date ? fmt(v, this.s.ss.tz, 'dd/MM/yyyy HH:mm') : v === true ? 'TRUE' : v === false ? 'FALSE' : String(v))); }
   getDisplayValue() { return this.getDisplayValues()[0][0]; } getFormulas() { return this.map(() => ''); }
@@ -30,16 +31,19 @@ function fmt(d, tz, f) { const x = new Date(d.getTime() + off(tz) * 36e5); retur
 module.exports = function (tabs, tz = 'Etc/GMT') {
   const ss = { tz, getSpreadsheetTimeZone: () => tz, getSheets: () => ss.s, getSheetByName: n => ss.s.find(x => x.name === n) || null, insertSheet: n => { const x = new Sheet(ss, n); ss.s.push(x); return x; } };
   ss.s = Object.entries(tabs).map(([n, r]) => new Sheet(ss, n, r));
+  const cache = {};
   const props = {}, log = [], b = () => ({ requireValueInList(l) { this.l = l; return this; }, setAllowInvalid() { return this; }, build() { return this.l; } });
   const g = { console: { log: t => log.push(t) }, Date, JSON,
     SpreadsheetApp: { getActive: () => ss, flush() {}, getUi() { throw 0; }, newDataValidation: b },
     PropertiesService: { getScriptProperties: () => ({ getProperty: k => props[k] ?? null, setProperty: (k, v) => { props[k] = v; } }) },
+    CacheService: { getScriptCache: () => ({ get: k => cache[k] ?? null, getAll: ks => Object.fromEntries(ks.filter(k => k in cache).map(k => [k, cache[k]])), put: (k, v) => { cache[k] = v; }, putAll: o => { for (const v of Object.values(o)) if (Buffer.byteLength(v) > 1e5) throw new Error('cache terlalu besar'); Object.assign(cache, o); } }) },
     LockService: { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }) },
     ContentService: { MimeType: {}, createTextOutput: t => ({ t, setMimeType() { return this; } }) },
     Utilities: { sleep() {}, getUuid: () => crypto.randomUUID(), formatDate: fmt, parseDate: (s, z) => new Date(Date.parse(s + ':00Z') - off(z) * 36e5) } };
   vm.createContext(g); vm.runInContext(fs.readFileSync(__dirname + '/../Code.gs', 'utf8'), g);
   return { ss, g, props, log, post: o => JSON.parse(g.doPost({ postData: { contents: JSON.stringify(o) } }).t) };
 };
+module.exports.hitung = hitung;
 module.exports.contoh = () => ({
   'Daftar Calon Nasabah': [['No', 'Tanggal Masuk', 'Nama / Akun', 'Saluran', 'Kontak / Akun IG', 'Asal Masuk', 'Kategori', 'Ringkasan Kebutuhan & Data'], ['1', '18/12/2026', 'Uji Satu', 'IG', '@uji / +62 812-0000-0001', 'Iklan', '1', 'Takeover dari bank X']],
   'Rekap': [['No', 'Nama Nasabah', 'PJ Marketing', 'Kode Tahap', 'Nama Tahap'], ['1', 'Jangan Dibaca', 'Z', '1', 'x']],

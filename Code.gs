@@ -11,6 +11,8 @@ var ZONA = 'Asia/Jakarta'; // semua jam di web memakai WIB
 
 var TAB = { riwayat: 'Riwayat Update', ceklis: 'Checklist Berkas', master: 'Master Berkas', faq: 'FAQ', marketing: 'Daftar Marketing' };
 var HARI_TANPA_KABAR = 14;
+var VERSI = 3; // terlihat saat URL /exec dibuka
+var SIMPANAN_DETIK = 300; // salinan sementara supaya web cepat; dibuang tiap ada perubahan
 var FORMAT_WAKTU = 'dd/MM/yyyy HH:mm';
 
 var KOLOM = {
@@ -127,6 +129,7 @@ function siapkan() {
   var p = PropertiesService.getScriptProperties();
   if (!p.getProperty('KODE_TIM')) p.setProperty('KODE_TIM', acak_(8));
   if (!p.getProperty('PIN_ADMIN')) p.setProperty('PIN_ADMIN', acak_(10));
+  buangSimpanan_();
   pesan_('Selesai. Tab data nasabah yang dipakai: "' + u.sheet.getName() + '".\n\n' + teksKode_());
 }
 
@@ -142,6 +145,7 @@ function buatPinMarketing() {
     sh.getRange(baris, 1, 1, 2).setValues([[aman_(m), String(100000 + parseInt(acak_(8), 16) % 900000)]]);
     n++;
   });
+  buangSimpanan_();
   pesan_(n + ' PIN baru dibuat. Lihat di tab "' + TAB.marketing + '", lalu kirim ke tiap marketing secara pribadi.\n\nUntuk mematikan PIN seseorang, kosongkan selnya.');
 }
 
@@ -167,19 +171,21 @@ function acak_(n) { return Utilities.getUuid().replace(/-/g, '').slice(0, n); }
 
 /* ================= API UNTUK WEB ================= */
 
-function doGet() { return json_({ ok: true, pesan: 'Penghubung aktif. Buka alamat web untuk memakai aplikasi.' }); }
+function doGet() { return json_({ ok: true, versi: VERSI, pesan: 'Penghubung aktif. Buka alamat web untuk memakai aplikasi.' }); }
 
 function doPost(e) {
   try {
     var q = JSON.parse(e.postData.contents);
     var peran = cekKode_(q.kode);
     if (!peran) { Utilities.sleep(1000); return json_({ ok: false, kodeSalah: true, pesan: 'Kode akses salah.' }); }
-    var ss = SpreadsheetApp.getActive(), siapa = '';
+    var ss = SpreadsheetApp.getActive();
+    if (q.aksi === 'masuk') return json_(masuk_(ss, peran));
+
+    var siapa = '', pin = daftarPin_(ss);
     if (peran === 'tim' && q.sebagai) {
-      siapa = daftarMarketing_(ss, barisNasabah_(utama_(ss))).filter(function (m) { return norm_(m) === norm_(q.sebagai); })[0];
-      if (!siapa) return json_({ ok: false, namaSalah: true, pesan: 'Nama itu sudah tidak terdaftar. Pilih nama lagi.' });
-      var pin = daftarPin_(ss)[norm_(siapa)];
-      if (pin && String(q.pin || '').trim() !== pin) {
+      siapa = String(q.sebagai).trim();
+      var pinnya = pin[norm_(siapa)];
+      if (pinnya && String(q.pin || '').trim() !== pinnya) {
         if (q.pin) Utilities.sleep(1000);
         return json_({ ok: false, pinSalah: true, pesan: q.pin ? 'PIN salah.' : 'Masukkan PIN Anda.' });
       }
@@ -196,10 +202,15 @@ function doPost(e) {
       if (peran !== 'admin') throw new Error('Hanya admin yang bisa mengubah data nasabah.');
       kunci_(function () { simpanNasabah_(ss, q); });
     } else throw new Error('Permintaan tidak dikenal.');
-    var d = data_(ss), daftar = daftarPin_(ss);
-    d.ok = true; d.peran = peran; d.sebagai = siapa;
+
+    var d = dataCepat_(ss);
+    if (siapa) {
+      siapa = d.marketing.filter(function (m) { return norm_(m) === norm_(siapa); })[0];
+      if (!siapa) return json_({ ok: false, namaSalah: true, pesan: 'Nama itu sudah tidak terdaftar. Pilih nama lagi.' });
+    }
+    d.ok = true; d.peran = peran; d.sebagai = siapa; d.sekarang = jamWib_(0);
     if (peran === 'tim') { // data nasabah marketing lain tidak pernah dikirim ke perangkat
-      d.berpin = d.marketing.filter(function (m) { return daftar[norm_(m)]; });
+      d.berpin = d.marketing.filter(function (m) { return pin[norm_(m)]; });
       d.nasabah = d.nasabah.filter(function (n) { return siapa && norm_(n.marketing) === norm_(siapa); });
       var milik = {};
       d.nasabah.forEach(function (n) { milik[n.id] = 1; });
@@ -213,6 +224,36 @@ function doPost(e) {
   }
 }
 
+/** Login ringan: hanya membaca daftar nama, supaya layar berikutnya cepat muncul. */
+function masuk_(ss, peran) {
+  if (peran === 'admin') return { ok: true, ringan: true, peran: peran, marketing: [] };
+  var u = utama_(ss), n = u.sheet.getLastRow() - u.baris, pin = daftarPin_(ss);
+  var baris = n < 1 ? [] : u.sheet.getRange(u.baris + 1, 1, n, u.header.length).getDisplayValues();
+  var nama = daftarMarketing_(ss, baris.filter(function (r) { return r[u.kol.nama].trim(); }).map(function (r) { return { marketing: r[u.kol.marketing].trim() }; }));
+  return { ok: true, ringan: true, peran: peran, marketing: nama, berpin: nama.filter(function (m) { return pin[norm_(m)]; }) };
+}
+
+/* Salinan sementara (CacheService, hanya bisa dibaca skrip ini). Kuncinya memakai nomor versi,
+   jadi hasil baca yang terlanjur basi tidak pernah menimpa data yang lebih baru. */
+function dataCepat_(ss) {
+  var c = CacheService.getScriptCache(), k = 'd' + (c.get('v') || '0') + '_', n = Number(c.get(k + 'n'));
+  if (n) {
+    var kunci = []; for (var i = 0; i < n; i++) kunci.push(k + i);
+    var ada = c.getAll(kunci);
+    if (kunci.every(function (x) { return ada[x]; })) return JSON.parse(kunci.map(function (x) { return ada[x]; }).join(''));
+  }
+  var d = data_(ss);
+  try {
+    var t = JSON.stringify(d), isi = {}, j = 0;
+    for (; j * 30000 < t.length; j++) isi[k + j] = t.substr(j * 30000, 30000);
+    c.putAll(isi, SIMPANAN_DETIK); c.put(k + 'n', String(j), SIMPANAN_DETIK - 5);
+  } catch (e) { console.log(e); }
+  return d;
+}
+function buangSimpanan_() { CacheService.getScriptCache().put('v', acak_(8), 21600); }
+/** Perubahan yang diketik langsung di spreadsheet juga segera terlihat di web. */
+function onEdit() { try { buangSimpanan_(); } catch (e) { console.log(e); } }
+
 function cekKode_(kode) {
   var p = PropertiesService.getScriptProperties(), k = String(kode || '').trim();
   if (!k) return null;
@@ -223,7 +264,7 @@ function cekKode_(kode) {
 function kunci_(f) {
   var l = LockService.getScriptLock();
   if (!l.tryLock(20000)) throw new Error('Sedang ramai, coba kirim lagi.');
-  try { f(); SpreadsheetApp.flush(); } finally { l.releaseLock(); }
+  try { f(); SpreadsheetApp.flush(); } finally { buangSimpanan_(); l.releaseLock(); }
 }
 function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 
@@ -324,9 +365,10 @@ function simpanCeklis_(ss, b, dipilih, waktu) {
   var teks = ada + ' dari ' + wajib.length;
   sh.getRange(baris, 1, 1, 5).setValues([[b.id, aman_(b.nama), aman_(b.marketing), teks, waktu]]);
   sh.getRange(baris, 5).setNumberFormat(FORMAT_WAKTU);
-  master.forEach(function (m) {
-    sh.getRange(baris, header.indexOf(m.nama) + 1).insertCheckboxes().setValue(dipilih.indexOf(m.nama) >= 0);
-  });
+  if (header.length > 5) { // satu kali tulis untuk semua kotak centang
+    var rg = sh.getRange(baris, 6, 1, header.length - 5), lama = rg.getValues()[0], nama = master.map(function (m) { return m.nama; });
+    rg.insertCheckboxes().setValues([header.slice(5).map(function (h, i) { return nama.indexOf(h) >= 0 ? dipilih.indexOf(h) >= 0 : lama[i] === true; })]);
+  }
   return teks;
 }
 
@@ -434,8 +476,9 @@ function kolomAdmin_(u) {
 
 /** Membaca tabel "Kode | Kategori Status Staging" milik Anda, di tab mana pun. */
 function staging_(ss) {
-  var h = { daftar: [], sheet: null };
-  ss.getSheets().some(function (sh) {
+  var h = { daftar: [], sheet: null }, utama = ss.getSheetByName(NAMA_TAB_NASABAH);
+  // Tab utama diperiksa dulu; tab lain hanya dibaca jika tabelnya tidak ada di sana
+  var periksa = function (daftar) { return daftar.some(function (sh) {
     if (!sh.getLastRow() || sh.getLastColumn() < 2) return false;
     var v = sh.getDataRange().getDisplayValues();
     for (var r = 0; r < v.length; r++) for (var c = 0; c + 1 < v[r].length; c++) {
@@ -445,7 +488,8 @@ function staging_(ss) {
       return true;
     }
     return false;
-  });
+  }); };
+  if (!(utama && periksa([utama]))) periksa(ss.getSheets());
   if (!h.daftar.length) { h.sheet = null; h.daftar = STAGING_BAWAAN.map(function (n, i) { return { kode: String(i + 1), nama: n, ket: '' }; }); }
   h.baru = !h.daftar.some(function (s) { return /respon/i.test(s.nama); });
   if (h.baru) h.daftar.push({ kode: String(h.daftar.reduce(function (m, s) { return Math.max(m, Number(s.kode) || 0); }, 0) + 1), nama: STAGING_DIAM, ket: 'Nasabah tidak membalas chat atau telepon selama 2 minggu atau lebih.' });
