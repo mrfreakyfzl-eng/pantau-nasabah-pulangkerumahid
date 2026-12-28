@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Pantau Nasabah - Pulangkerumah.id</title>
+<style>
+:root{--tua:#0f4c3a;--hijau:#0f7a5a;--muda:#e8f3ee;--latar:#f3f6f4;--garis:#d5dfda;--teks:#17231e;--redup:#56655e;--awas:#a63a0a;--awas-latar:#fdf0e8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--latar);color:var(--teks);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+h1,h2,h3,p{margin:0}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid #7cc4a8;outline-offset:2px}
+header{background:var(--tua);color:#fff}
+.atas{max-width:1080px;margin:auto;padding:12px 16px 0;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.atas h1{font-size:18px}
+.atas button{background:none;border:1px solid #ffffff66;color:#fff;border-radius:6px;padding:6px 12px;font-size:14px;min-height:40px}
+nav{max-width:1080px;margin:auto;display:flex;overflow-x:auto;padding:4px 8px 0}
+nav button{background:none;border:0;border-bottom:3px solid transparent;color:#d5e8e0;padding:10px 12px;white-space:nowrap;cursor:pointer;min-height:44px}
+nav button[aria-current=page]{color:#fff;border-color:#fff;font-weight:600}
+main{max-width:1080px;margin:auto;padding:16px 16px 48px}
+.sempit{max-width:640px;margin:auto}
+.kartu{background:#fff;border:1px solid var(--garis);border-radius:10px;padding:18px;margin-bottom:14px}
+.kartu h2{font-size:17px;margin-bottom:4px}
+.redup{color:var(--redup);font-size:14px}
+.kartu h2+.redup{margin-bottom:12px}
+label.l{display:block;font-weight:600;margin:12px 0 6px}
+input:not([type=radio]):not([type=checkbox]),select,textarea{width:100%;padding:11px 12px;border:1px solid #9fb0a8;border-radius:8px;background:#fff;min-height:46px}
+textarea{min-height:84px;resize:vertical}
+.dua{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.opsi{display:flex;gap:12px;align-items:flex-start;padding:12px;border:1px solid var(--garis);border-radius:8px;margin-top:8px;cursor:pointer}
+.opsi:hover{background:#f7faf8}
+.opsi:has(:checked){border-color:var(--hijau);background:var(--muda)}
+.opsi input{width:20px;height:20px;margin:2px 0 0;accent-color:var(--hijau);flex:none}
+.opsi b{display:block;font-weight:600;overflow-wrap:anywhere}
+.opsi small,.redup{overflow-wrap:anywhere}
+.opsi small{color:var(--redup);font-size:14px;display:block}
+.tbl{background:var(--hijau);color:#fff;border:0;border-radius:8px;padding:12px 20px;font-weight:600;cursor:pointer;min-height:46px}
+.tbl:disabled{opacity:.6;cursor:wait}
+.tbl.dua-warna{background:#fff;color:var(--hijau);border:1px solid var(--hijau)}
+.penuh{width:100%}
+.baris{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.salah{background:var(--awas-latar);color:var(--awas);border:1px solid #efc3a9;padding:12px;border-radius:8px;margin-bottom:14px}
+.info{background:var(--muda);padding:10px 12px;border-radius:8px;margin-top:12px;font-size:15px;overflow-wrap:anywhere}
+.contoh{background:#fff6d6;color:#5c4700;text-align:center;padding:8px 16px;font-size:14px}
+h3{font-size:15px;margin:18px 0 2px;color:var(--tua)}
+.angka{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px}
+.angka .kartu{margin:0;padding:14px 16px}
+.angka strong{display:block;font-size:32px;line-height:1.2}
+.angka .awas strong{color:var(--awas)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+.grid .kartu{margin:0;min-width:0}
+.lebar{grid-column:1/-1}
+.bar{display:grid;grid-template-columns:minmax(120px,38%) 1fr 34px;gap:10px;align-items:center;width:100%;background:none;border:0;padding:7px 0;text-align:left;cursor:pointer;font-size:15px}
+.bar:hover span:first-child{text-decoration:underline}
+.bar i{display:block;height:14px;background:var(--hijau);border-radius:0 4px 4px 0;min-width:0}
+.bar b{text-align:right}
+.geser{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--garis);vertical-align:top}
+th{font-size:13px;color:var(--redup);font-weight:600}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+ul.daftar{list-style:none;margin:8px 0 0;padding:0}
+ul.daftar li{padding:9px 0;border-top:1px solid var(--garis);overflow-wrap:anywhere}
+details{border-top:1px solid var(--garis);padding:4px 0}
+summary{padding:10px 0;cursor:pointer;font-weight:600;overflow-wrap:anywhere}
+summary .redup{font-weight:400;display:block}
+details p{padding:0 0 12px;white-space:pre-line}
+dl{margin:0 0 12px}dt{color:var(--redup);font-size:14px;margin-top:8px}dd{margin:0;white-space:pre-line;overflow-wrap:anywhere}
+.sukses{text-align:center;padding:32px 18px}
+body.papan header nav,body.papan .atas button{display:none}
+body.papan main,body.papan .atas{max-width:1700px}
+body.papan .atas{padding:16px}
+body.papan{font-size:19px}
+body.papan .atas h1{font-size:26px}
+body.papan .angka strong{font-size:54px}
+body.papan .redup{font-size:17px}
+body.papan table,body.papan .bar{font-size:18px}
+@media(max-width:720px){.angka{grid-template-columns:1fr 1fr}.grid{grid-template-columns:1fr}nav button{padding:10px 9px;font-size:15px}th,td{padding:9px 5px;font-size:14px}th{font-size:12px}}
+@media(max-width:380px){.dua{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="contoh" id="contoh" hidden>Mode contoh: semua nama fiktif dan belum terhubung ke spreadsheet.</div>
+<header>
+  <div class="atas"><h1>Pantau Nasabah</h1><span id="jam" class="redup" style="color:#d5e8e0"></span><button id="muat">Muat ulang</button></div>
+  <nav id="nav" aria-label="Menu"></nav>
+</header>
+<main id="isi" aria-live="polite"></main>
+
+<script>
+// ====== SATU-SATUNYA PENGATURAN ======
+// Tempel URL Web App dari Apps Script di antara tanda kutip. Kosong = mode contoh.
+const API_URL = '';
+// =====================================
+
+const $ = s => document.querySelector(s);
+const e = t => String(t ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const simpan = { ambil: k => { try { return localStorage.getItem('pn_' + k) || ''; } catch { return ''; } }, taruh: (k, v) => { try { v ? localStorage.setItem('pn_' + k, v) : localStorage.removeItem('pn_' + k); } catch {} } };
+const wib = () => new Date().toLocaleString('sv-SE', { timeZone: 'Asia/Jakarta' }).replace(' ', 'T').slice(0, 16);
+const DEMO = !API_URL;
+
+let D = null, galat = '', sibuk = false, layar = 'isi', kode = '', terakhir = '';
+let F = formBaru(simpan.ambil('marketing')), saring = { m: '', s: '', q: '' }, edit = null, faqCari = '';
+function formBaru(marketing) { return { marketing, id: '', waktu: '', status: '', berkas: new Set(), kondisi: '', rencana: '', cari: '', selesai: null }; }
+
+// Tautan tim: .../#kode=xxxx, kode langsung tersimpan di HP marketing
+const hashKode = /^#kode=(.+)$/.exec(location.hash);
+if (hashKode) { simpan.taruh('kode', decodeURIComponent(hashKode[1])); history.replaceState(null, '', location.pathname); }
+kode = simpan.ambil('kode');
+if (/^#(isi|nasabah|dashboard|billboard|faq|admin)$/.test(location.hash)) layar = location.hash.slice(1);
+
+/* ---------- komunikasi ---------- */
+async function panggil(aksi, isi = {}) {
+  if (DEMO) return demo(aksi, isi);
+  const batal = new AbortController(), t = setTimeout(() => batal.abort(), 45000);
+  try {
+    const r = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ aksi, kode, ...isi }), signal: batal.signal });
+    return await r.json();
+  } catch { return { ok: false, jaringan: true, pesan: 'Tidak bisa terhubung ke spreadsheet. Cek internet, lalu coba lagi.' }; }
+  finally { clearTimeout(t); }
+}
+async function muat(diam) {
+  if (!DEMO && !kode) return gambar();
+  const r = await panggil('data');
+  if (r.ok) { D = r; galat = ''; terakhir = wib().slice(11); }
+  else if (r.kodeSalah) { D = null; kode = ''; simpan.taruh('kode', ''); galat = 'Kode akses salah atau sudah diganti. Minta kode terbaru ke admin.'; }
+  else galat = r.pesan;
+  // pembaruan otomatis tidak boleh mengganggu orang yang sedang mengetik
+  if (!diam || ['dashboard', 'billboard'].includes(layar) || r.kodeSalah) gambar();
+}
+setInterval(() => { if (!document.hidden && D && !sibuk) muat(true); }, 30000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && D && !sibuk) muat(true); });
+setInterval(jam, 5000);
+function jam() { $('#jam').textContent = layar === 'billboard' ? tgl(wib()) + ' WIB' : ''; }
+
+/* ---------- bantuan ---------- */
+const nas = id => D.nasabah.find(n => n.id === id);
+const stg = k => D.staging.find(s => String(s.kode) === String(k));
+const sama = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
+const hari = w => Math.round((Date.parse(D.sekarang.slice(0, 10)) - Date.parse(w.slice(0, 10))) / 864e5);
+function tgl(w) { if (!w) return ''; const [y, m, d] = w.slice(0, 10).split('-'); return `${+d} ${['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'][m - 1]} ${y}, ${w.slice(11, 16).replace(':', '.')}`; }
+function kapan(w) { if (!w) return 'Belum pernah diisi'; const h = hari(w); return h <= 0 ? 'Hari ini ' + w.slice(11, 16).replace(':', '.') : h === 1 ? 'Kemarin' : h + ' hari lalu'; }
+const namaStatus = n => stg(n.status)?.nama || 'Belum diisi';
+const ringkas = n => n.status || n.update ? `${e(namaStatus(n))} · ${kapan(n.update)}` : 'Belum pernah diisi';
+const wajib = () => D.master.filter(m => m.wajib);
+const lengkap = b => wajib().filter(m => b.includes(m.nama)).length;
+const perluTindak = n => stg(n.status)?.diam || (n.update && hari(n.update) >= D.hariTanpaKabar && !stg(n.status)?.approval);
+function wa(hp) { const d = String(hp || '').replace(/\D/g, '').replace(/^0/, '62'); return d.length > 8 ? `<a href="https://wa.me/${d}" target="_blank" rel="noopener">${e(hp)}</a>` : e(hp); }
+const pilihan = (arr, kini, kosong) => `<option value="">${kosong}</option>` + arr.map(a => { const [v, t] = Array.isArray(a) ? a : [a, a]; return `<option value="${e(v)}" ${String(v) === String(kini) ? 'selected' : ''}>${e(t)}</option>`; }).join('');
+
+/* ---------- tampilan ---------- */
+function gambar() {
+  const fokus = document.activeElement?.id, posisi = document.activeElement?.selectionStart;
+  document.body.classList.toggle('papan', layar === 'billboard');
+  $('#contoh').hidden = !DEMO;
+  $('#muat').hidden = !D;
+  const menu = [['isi', 'Isi Update'], ['nasabah', 'Nasabah'], ['dashboard', 'Dashboard'], ['faq', 'FAQ'], ['admin', 'Admin']];
+  $('#nav').innerHTML = D ? menu.map(([k, t]) => `<button data-ke="${k}" ${layar === k ? 'aria-current="page"' : ''}>${t}</button>`).join('') : '';
+  const salah = galat ? `<div class="salah" role="alert">${e(galat)}</div>` : '';
+  if (!D) $('#isi').innerHTML = `<div class="sempit">${salah}${!DEMO && !kode ? vKode() : galat ? '<button class="tbl" data-a="muat">Coba lagi</button>' : '<p class="kartu">Memuat data dari spreadsheet...</p>'}</div>`;
+  else $('#isi').innerHTML = salah + { isi: vIsi, nasabah: vNasabah, dashboard: vDashboard, billboard: vDashboard, faq: vFaq, admin: vAdmin }[layar]();
+  jam();
+  const f = fokus && document.getElementById(fokus);
+  if (f) { f.focus({ preventScroll: true }); if (posisi != null && f.setSelectionRange) try { f.setSelectionRange(posisi, posisi); } catch {} }
+}
+function vKode() {
+  return `<form class="kartu" data-f="kode"><h2>Masukkan kode tim</h2><p class="redup">Cukup sekali di HP ini. Kode didapat dari admin.</p>
+  <label class="l" for="kode">Kode tim</label><input id="kode" autocomplete="off" autocapitalize="off" required><br><br><button class="tbl penuh">Masuk</button></form>`;
+}
+
+function vIsi() {
+  if (F.selesai) return `<div class="sempit kartu sukses"><h2>Update tersimpan</h2><p>${e(F.selesai.nama)}<br><b>${e(F.selesai.status)}</b></p><br>
+    <button class="tbl penuh" data-a="lagi">Isi nasabah lain</button></div>`;
+  const milik = D.nasabah.filter(n => F.marketing && sama(n.marketing, F.marketing)), n = F.id && nas(F.id), s = F.status && stg(F.status);
+  const tampil = n ? [n] : milik.filter(x => x.nama.toLowerCase().includes(F.cari.toLowerCase()));
+  let h = `<form class="sempit" data-f="update"><section class="kartu"><h2>1. Nama marketing</h2>
+    <select id="f-m" data-i="marketing" aria-label="Nama marketing">${pilihan(D.marketing, F.marketing, 'Pilih nama Anda')}</select></section>`;
+  if (F.marketing) {
+    h += `<section class="kartu"><h2>2. Nasabah</h2>` + (n ? '' : `<p class="redup">${milik.length} nasabah terdaftar atas nama ${e(F.marketing)}.</p>`);
+    if (!n && milik.length > 6) h += `<input id="f-cari" data-i="cari" type="search" placeholder="Cari nama nasabah" value="${e(F.cari)}" aria-label="Cari nama nasabah">`;
+    h += tampil.map(x => `<label class="opsi"><input type="radio" name="id" id="n-${e(x.id)}" value="${e(x.id)}" ${x.id === F.id ? 'checked' : ''}><span><b>${e(x.nama)}</b><small>${ringkas(x)}</small></span></label>`).join('');
+    if (!milik.length) h += '<p>Belum ada nasabah. Hubungi admin untuk menambahkan.</p>';
+    if (n) h += `${n.kondisi ? `<div class="info"><b>Kondisi terakhir:</b> ${e(n.kondisi)}</div>` : ''}${milik.length > 1 ? '<br><button type="button" class="tbl dua-warna" data-a="ganti">Ganti nasabah</button>' : ''}`;
+    h += '</section>';
+  }
+  if (n) {
+    h += `<section class="kartu"><h2>3. Tanggal dan jam update</h2><p class="redup">Sudah terisi waktu sekarang (WIB). Ubah jika perlu.</p>
+      <div class="dua"><input type="date" id="f-t" data-i="tgl" value="${F.waktu.slice(0, 10)}" max="${wib().slice(0, 10)}" required aria-label="Tanggal"><input type="time" id="f-j" data-i="jam" value="${F.waktu.slice(11)}" required aria-label="Jam"></div></section>
+      <section class="kartu"><h2>4. Status staging</h2>` +
+      D.staging.map(x => `<label class="opsi"><input type="radio" name="status" id="s-${e(x.kode)}" value="${e(x.kode)}" ${x.kode === F.status ? 'checked' : ''}><span><b>${e(x.nama)}</b>${x.ket ? `<small>${e(x.ket)}</small>` : ''}</span></label>`).join('') + '</section>';
+    if (s?.berkas) h += `<section class="kartu"><h2>Ceklis berkas</h2><p class="redup">Centang yang sudah diterima. <b id="hitung">${lengkap([...F.berkas])} dari ${wajib().length}</b> berkas wajib lengkap.</p>` +
+      [...new Set(D.master.map(m => m.kelompok))].map(k => `<h3>${e(k)}</h3>` + D.master.map((m, i) => m.kelompok !== k ? '' : `<label class="opsi"><input type="checkbox" name="berkas" id="b-${i}" value="${e(m.nama)}" ${F.berkas.has(m.nama) ? 'checked' : ''}><span><b>${e(m.nama)}</b>${m.ket || !m.wajib ? `<small>${e([m.ket, m.wajib ? '' : 'Tidak wajib'].filter(Boolean).join(' · '))}</small>` : ''}</span></label>`).join('')).join('') + '</section>';
+    h += `<section class="kartu"><h2>5. Catatan</h2><p class="redup">Boleh dikosongkan.</p>
+      <label class="l" for="f-k">Kondisi nasabah</label><textarea id="f-k" data-i="kondisi" maxlength="1000" placeholder="Contoh: sudah dikirim simulasi, menunggu jawaban istri">${e(F.kondisi)}</textarea>
+      <label class="l" for="f-r">Rencana tindak lanjut</label><textarea id="f-r" data-i="rencana" maxlength="1000" placeholder="Contoh: telepon lagi hari Jumat">${e(F.rencana)}</textarea></section>
+      <div id="galat-form"></div><button class="tbl penuh" ${sibuk ? 'disabled' : ''}>${sibuk ? 'Menyimpan...' : 'Simpan update'}</button>`;
+  }
+  return h + '</form>';
+}
+
+function vNasabah() {
+  const q = saring.q.toLowerCase();
+  const h = D.nasabah.filter(n => (!saring.m || sama(n.marketing, saring.m)) && (!saring.s || (saring.s === 'kosong' ? !n.status : saring.s === 'tindak' ? perluTindak(n) : n.status === saring.s)) && (!q || [n.nama, n.hp].join(' ').toLowerCase().includes(q)));
+  return `<div class="sempit"><section class="kartu"><h2>Data nasabah</h2>
+    <input id="c-q" data-c="q" type="search" placeholder="Cari nama atau nomor HP" value="${e(saring.q)}" aria-label="Cari nasabah">
+    <div class="dua" style="margin-top:10px"><select id="c-m" data-c="m" aria-label="Saring marketing">${pilihan(D.marketing, saring.m, 'Semua marketing')}</select>
+    <select id="c-s" data-c="s" aria-label="Saring status">${pilihan([...D.staging.map(s => [s.kode, s.nama]), ['kosong', 'Belum diisi'], ['tindak', 'Perlu ditindaklanjuti']], saring.s, 'Semua status')}</select></div></section>
+    <section class="kartu"><p class="redup">${h.length} nasabah</p>${h.map(kartuNasabah).join('') || '<p>Tidak ada yang cocok. Ubah pencarian atau saringan.</p>'}</section></div>`;
+}
+function kartuNasabah(n) {
+  const riw = D.riwayat.filter(r => r.id === n.id).slice(0, 8), d = (t, v) => v ? `<dt>${e(t)}</dt><dd>${v}</dd>` : '';
+  return `<details><summary>${e(n.nama)}<span class="redup">${e(n.marketing)} · ${ringkas(n)}</span></summary><dl>
+    ${n.detail.map(([k, v]) => d(k, v === n.hp && v ? wa(v) : e(v))).join('')}${n.info.map(([k, v]) => d(k, e(v))).join('')}
+    ${d('Kondisi terakhir', e(n.kondisi))}${d('Rencana tindak lanjut', e(n.rencana))}
+    ${stg(n.status)?.berkas || n.berkas.length ? d('Berkas', `${lengkap(n.berkas)} dari ${wajib().length} berkas wajib lengkap` + (lengkap(n.berkas) < wajib().length ? '<br>Kurang: ' + wajib().filter(m => !n.berkas.includes(m.nama)).map(m => e(m.nama)).join(', ') : '')) : ''}
+    ${riw.length ? `<dt>Riwayat</dt><dd>${riw.map(r => `${tgl(r.waktu)}: ${e(r.status)}${r.kondisi ? '. ' + e(r.kondisi) : ''}`).join('<br>')}</dd>` : ''}</dl>
+    <div class="baris" style="padding-bottom:12px"><button class="tbl" data-isi="${e(n.id)}">Isi update</button>${D.peran === 'admin' ? `<button class="tbl dua-warna" data-edit="${e(n.id)}">Ubah data</button>` : ''}</div></details>`;
+}
+
+function vDashboard() {
+  const N = D.nasabah, papan = layar === 'billboard', hariIni = n => n.update && hari(n.update) <= 0;
+  const tindak = N.filter(perluTindak).sort((a, b) => a.update < b.update ? -1 : 1), kosong = N.filter(n => !n.status).length;
+  const bar = [...D.staging.map(s => [s.kode, s.nama, N.filter(n => n.status === s.kode).length]), ['kosong', 'Belum diisi', kosong]], maks = Math.max(1, ...bar.map(b => b[2]));
+  const berkas = N.filter(n => stg(n.status)?.berkas && !stg(n.status).approval).map(n => [n, lengkap(n.berkas)]).sort((a, b) => b[1] - a[1]);
+  const kotak = (t, v, ket, awas) => `<div class="kartu ${awas ? 'awas' : ''}"><span class="redup">${t}</span><strong>${v}</strong><span class="redup">${ket}</span></div>`;
+  const tim = D.marketing.map(m => { const x = N.filter(n => sama(n.marketing, m)); return { m, x, h: x.filter(hariIni).length, k: x.filter(n => !n.status).length, t: x.map(n => n.update).sort().pop() || '' }; }).filter(r => r.x.length);
+  return `<div class="baris" style="justify-content:space-between;margin-bottom:12px"><span class="redup">Diperbarui otomatis tiap 30 detik. Terakhir ${terakhir.replace(':', '.')} WIB.</span>${papan ? '<button class="tbl dua-warna" data-ke="dashboard">Tutup billboard</button>' : '<button class="tbl dua-warna" data-ke="billboard">Buka billboard</button>'}</div>
+  <div class="angka">${kotak('Total nasabah', N.length, tim.length + ' marketing')}${kotak('Diupdate hari ini', N.filter(hariIni).length, 'dari ' + N.length + ' nasabah')}${kotak('Approval', N.filter(n => stg(n.status)?.approval).length, 'sudah disetujui')}${kotak('Perlu ditindaklanjuti', tindak.length, 'tidak ada kabar ' + D.hariTanpaKabar + ' hari', tindak.length)}</div>
+  <div class="grid"><section class="kartu"><h2>Jumlah nasabah per staging</h2>${papan ? '' : '<p class="redup">Klik untuk melihat nasabahnya.</p>'}${bar.map(([k, t, v]) => `<button class="bar" data-saring="${e(k)}" title="${e(t)}: ${v} nasabah"><span>${e(t)}</span><span><i style="width:${v / maks * 100}%${k === 'kosong' ? ';background:#8a9a92' : ''}"></i></span><b>${v}</b></button>`).join('')}</section>
+  <section class="kartu"><h2>Aktivitas terbaru</h2><ul class="daftar">${D.riwayat.slice(0, 6).map(r => `<li><b>${e(r.marketing)}</b>: ${e(r.nama)}<br><span class="redup">${e(r.status)} · ${tgl(r.waktu)}</span></li>`).join('') || '<li>Belum ada update dari marketing.</li>'}</ul></section>
+  <section class="kartu"><h2>Perlu ditindaklanjuti</h2><ul class="daftar">${tindak.slice(0, 8).map(n => `<li><b>${e(n.nama)}</b> (${e(n.marketing)})<br><span class="redup">${e(namaStatus(n))} · ${kapan(n.update)}</span></li>`).join('') || '<li>Tidak ada.</li>'}${tindak.length > 8 ? `<li><button class="tbl dua-warna" data-saring="tindak">Lihat semua (${tindak.length})</button></li>` : ''}</ul></section>
+  <section class="kartu"><h2>Kelengkapan berkas</h2><ul class="daftar">${berkas.slice(0, 8).map(([n, b]) => `<li><b>${e(n.nama)}</b> (${e(n.marketing)})<br><span class="redup">${b} dari ${wajib().length} berkas wajib</span></li>`).join('') || '<li>Belum ada nasabah di tahap pemberkasan.</li>'}${berkas.length > 8 ? `<li class="redup">dan ${berkas.length - 8} lainnya</li>` : ''}</ul></section>
+  <section class="kartu lebar"><h2>Per marketing</h2><div class="geser"><table><thead><tr><th>Marketing</th><th class="n">Nasabah</th><th class="n">Update hari ini</th><th class="n">Belum diisi</th><th>Update terakhir</th></tr></thead><tbody>${tim.map(r => `<tr><td>${e(r.m)}</td><td class="n">${r.x.length}</td><td class="n">${r.h}</td><td class="n">${r.k}</td><td>${kapan(r.t)}</td></tr>`).join('')}</tbody></table></div></section></div>`;
+}
+
+function vFaq() {
+  const q = faqCari.toLowerCase(), h = D.faq.filter(f => !q || (f.tanya + ' ' + f.jawab).toLowerCase().includes(q));
+  return `<div class="sempit"><section class="kartu"><h2>Pertanyaan yang sering ditanyakan nasabah</h2><input id="q-f" data-q type="search" placeholder="Cari, misalnya: sertifikat" value="${e(faqCari)}" aria-label="Cari FAQ"></section>
+  ${[...new Set(h.map(f => f.kategori))].map(k => `<section class="kartu"><h2>${e(k)}</h2>${h.filter(f => f.kategori === k).map(f => `<details ${q ? 'open' : ''}><summary>${e(f.tanya)}</summary><p>${e(f.jawab)}</p><button class="tbl dua-warna" data-salin="${e(f.jawab)}" style="margin-bottom:12px">Salin jawaban</button></details>`).join('')}</section>`).join('') || '<p class="kartu">Belum ada jawaban untuk itu. Tanyakan ke admin supaya ditambahkan.</p>'}</div>`;
+}
+
+function vAdmin() {
+  if (D.peran !== 'admin') return `<form class="sempit kartu" data-f="pin"><h2>Masuk admin</h2><p class="redup">Khusus menambah dan mengubah data nasabah.</p><label class="l" for="pin">PIN admin</label><input id="pin" type="password" autocomplete="off" required><br><br><div id="galat-form"></div><button class="tbl penuh">Masuk</button></form>`;
+  const n = edit && nas(edit), nilai = Object.fromEntries(n ? n.detail : []);
+  const kol = D.kolomAdmin.map((h, i) => { const mkt = /marketing/i.test(h), nm = !mkt && /nama/i.test(h);
+    return `<label class="l" for="a-${i}">${e(h)}</label><input id="a-${i}" name="${e(h)}" value="${e(nilai[h])}" ${mkt ? 'list="dm" placeholder="Pilih atau ketik nama baru"' : ''} ${mkt || nm ? 'required' : ''} ${/hp|wa|telp/i.test(h) ? 'inputmode="tel" placeholder="+62 812-3456-7890"' : ''}>`; }).join('');
+  return `<div class="sempit"><form class="kartu" data-f="nasabah"><h2>${n ? 'Ubah data nasabah' : 'Tambah nasabah'}</h2><p class="redup">Langsung masuk ke spreadsheet.</p>${kol}<datalist id="dm">${D.marketing.map(m => `<option value="${e(m)}">`).join('')}</datalist><br><br><div id="galat-form"></div>
+    <div class="baris"><button class="tbl" ${sibuk ? 'disabled' : ''}>${sibuk ? 'Menyimpan...' : n ? 'Simpan perubahan' : 'Tambah nasabah'}</button>${n ? '<button type="button" class="tbl dua-warna" data-a="bataledit">Batal</button>' : ''}</div></form>
+    <section class="kartu"><h2>Tautan untuk marketing</h2><p class="redup">Kirim lewat WhatsApp. Marketing tinggal klik, tanpa mengetik kode. Jangan dibagikan ke luar tim.</p><button class="tbl dua-warna" data-salin="${e(location.origin + location.pathname + (DEMO ? '' : '#kode=' + encodeURIComponent(D.kodeTim)))}">Salin tautan tim</button></section>
+    <section class="kartu"><h2>Yang diatur dari spreadsheet</h2><p>Isi FAQ di tab <b>FAQ</b>, daftar berkas di tab <b>Master Berkas</b>, dan status di tabel <b>Kategori Status Staging</b>. Perubahannya langsung muncul di web.</p><br><button class="tbl dua-warna" data-a="keluar">Keluar dari admin</button></section></div>`;
+}
+
+/* ---------- interaksi ---------- */
+function ke(l) { layar = l; history.replaceState(null, '', '#' + l); gambar(); scrollTo(0, 0); }
+function pilihNasabah(id) { const n = nas(id); F.id = id; F.waktu = wib(); F.status = n.status; F.berkas = new Set(n.berkas); }
+function pesanForm(t) { const g = $('#galat-form'); if (g) { g.innerHTML = `<div class="salah" role="alert">${e(t)}</div>`; g.scrollIntoView({ block: 'center' }); } }
+
+document.addEventListener('click', async ev => {
+  const b = ev.target.closest('button'); if (!b) return;
+  const d = b.dataset;
+  if (b.id === 'muat' || d.a === 'muat') { b.disabled = true; b.textContent = 'Memuat...'; await muat(); b.disabled = false; b.textContent = 'Muat ulang'; }
+  else if (d.ke) ke(d.ke);
+  else if (d.saring) { saring = { m: '', s: d.saring, q: '' }; ke('nasabah'); }
+  else if (d.isi) { F = formBaru(nas(d.isi).marketing); pilihNasabah(d.isi); ke('isi'); }
+  else if (d.edit) { edit = d.edit; ke('admin'); }
+  else if (d.salin !== undefined) { const t = b.textContent; try { await navigator.clipboard.writeText(d.salin); b.textContent = 'Tersalin'; } catch { prompt('Salin teks ini:', d.salin); } setTimeout(() => b.textContent = t, 1500); }
+  else if (d.a === 'ganti' || d.a === 'lagi') { F = formBaru(F.marketing); gambar(); scrollTo(0, 0); }
+  else if (d.a === 'bataledit') { edit = null; gambar(); }
+  else if (d.a === 'keluar') { kode = simpan.ambil('kode_tim') || D.kodeTim || ''; simpan.taruh('kode', kode); if (DEMO) peranDemo = 'tim'; edit = null; layar = 'isi'; D = null; gambar(); muat(); }
+});
+document.addEventListener('change', ev => {
+  const t = ev.target;
+  if (t.name === 'id') { pilihNasabah(t.value); gambar(); }
+  else if (t.name === 'status') { F.status = t.value; gambar(); }
+  else if (t.name === 'berkas') { t.checked ? F.berkas.add(t.value) : F.berkas.delete(t.value); $('#hitung').textContent = `${lengkap([...F.berkas])} dari ${wajib().length}`; }
+  else if (t.dataset.i === 'marketing') { F = formBaru(t.value); simpan.taruh('marketing', t.value); gambar(); }
+  else if (t.dataset.c && t.tagName === 'SELECT') { saring[t.dataset.c] = t.value; gambar(); }
+});
+document.addEventListener('input', ev => {
+  const t = ev.target, i = t.dataset.i;
+  if (i === 'cari') { F.cari = t.value; gambar(); }
+  else if (i === 'tgl') F.waktu = t.value + F.waktu.slice(10);
+  else if (i === 'jam') F.waktu = F.waktu.slice(0, 11) + t.value;
+  else if (i === 'kondisi' || i === 'rencana') F[i] = t.value;
+  else if (t.dataset.c === 'q') { saring.q = t.value; gambar(); }
+  else if (t.dataset.q !== undefined) { faqCari = t.value; gambar(); }
+});
+document.addEventListener('submit', async ev => {
+  ev.preventDefault();
+  const f = ev.target.dataset.f;
+  if (sibuk) return;
+  if (f === 'kode') { kode = $('#kode').value.trim(); galat = ''; simpan.taruh('kode', kode); gambar(); return muat(); }
+  if (f === 'pin') {
+    const lama = kode; kode = $('#pin').value.trim(); sibuk = true;
+    const r = await panggil('data', DEMO ? { pin: kode } : {}); sibuk = false;
+    if (r.ok && r.peran === 'admin') { simpan.taruh('kode_tim', lama); simpan.taruh('kode', kode); D = r; return gambar(); }
+    kode = lama; return pesanForm(r.jaringan ? r.pesan : 'PIN admin salah.');
+  }
+  let r;
+  if (f === 'update') {
+    if (!F.status) return pesanForm('Pilih status staging dulu (bagian 4).');
+    const n = nas(F.id), s = stg(F.status);
+    if (F.waktu > wib()) return pesanForm('Tanggal dan jam tidak boleh di masa depan.');
+    sibuk = true; gambar();
+    r = await panggil('update', { id: F.id, marketing: F.marketing, waktu: F.waktu, status: F.status, berkas: [...F.berkas], kondisi: F.kondisi, rencana: F.rencana });
+    sibuk = false;
+    if (r.ok) { D = r; F.selesai = { nama: n.nama, status: s.nama }; }
+  } else if (f === 'nasabah') {
+    const isi = Object.fromEntries(new FormData(ev.target)), tombol = ev.target.querySelector('.tbl');
+    sibuk = true; tombol.disabled = true; tombol.textContent = 'Menyimpan...';
+    r = await panggil('nasabah', { id: edit || '', isi }); sibuk = false;
+    if (!r.ok) { tombol.disabled = false; tombol.textContent = edit ? 'Simpan perubahan' : 'Tambah nasabah'; return pesanForm(r.pesan); }
+    D = r; edit = null; gambar(); scrollTo(0, 0);
+    return $('#isi').insertAdjacentHTML('afterbegin', '<div class="sempit"><div class="info" role="status" style="margin:0 0 14px">Data nasabah tersimpan di spreadsheet.</div></div>');
+  }
+  gambar();
+  if (r && !r.ok) pesanForm(r.pesan + ' Isian Anda belum hilang.'); else scrollTo(0, 0);
+});
+
+/* ---------- mode contoh (data fiktif, hanya di browser) ---------- */
+let peranDemo = 'tim', dataDemo = null;
+function demo(aksi, q) {
+  const lalu = j => new Date(Date.now() - j * 36e5).toLocaleString('sv-SE', { timeZone: 'Asia/Jakarta' }).replace(' ', 'T').slice(0, 16);
+  if (!dataDemo) {
+    const st = ['Masih tahap follow up', 'Sudah simulasi', 'Sudah BI checking', 'Sudah pemberkasan', 'Approval', 'Tidak merespon selama 2 minggu'];
+    const ket = ['Marketing masih menghubungi atau berkonsultasi, simulasi belum dikirim.', 'Simulasi sudah dikirim atau dibahas, BI checking belum dilakukan.', 'BI checking sudah dilakukan, berkas belum masuk pemberkasan.', 'Berkas pengajuan sudah dikumpulkan, belum approval.', 'Pengajuan sudah disetujui.', 'Nasabah tidak membalas chat atau telepon selama 2 minggu atau lebih.'];
+    const master = [['Data Pribadi', 'Formulir pengajuan pembiayaan', 'Formulir disediakan oleh bank', 1], ['Data Pribadi', 'KTP pemohon / pasangan', '', 1], ['Data Pribadi', 'KK terbaru', '', 1], ['Data Pribadi', 'NPWP pribadi', '', 1], ['Data Pribadi', 'Buku nikah / akta cerai / akta pisah harta', 'Sesuai status nasabah', 1], ['Data Pribadi', 'Data pasangan (joint income)', 'Hanya jika penghasilan digabung', 0], ['Data Rumah (Agunan)', 'Sertifikat SHM', '', 1], ['Data Rumah (Agunan)', 'IMB / PBG', '', 1], ['Data Rumah (Agunan)', 'PBB tahun terakhir', '', 1], ['Data Penghasilan', 'Karyawan tetap', 'Syarat untuk takeover KPR', 1], ['Data KPR Lama', 'Surat keterangan sisa pokok / pelunasan', 'Dari bank sebelumnya', 1], ['Data KPR Lama', 'SP3 bank sebelumnya', '', 1], ['Data KPR Lama', 'Info sisa tenor dan cicilan per bulan', '', 1]].map(m => ({ kelompok: m[0], nama: m[1], ket: m[2], wajib: !!m[3] }));
+    const org = [['Contoh Budi', 'Marketing A', 1, 3], ['Contoh Sari', 'Marketing A', 2, 30], ['Contoh Joko', 'Marketing A', 4, 2], ['Contoh Rina', 'Marketing B', 3, 50], ['Contoh Dewi', 'Marketing B', 6, 400], ['Contoh Tono', 'Marketing B', 0, 0], ['Contoh Lina', 'Marketing C', 5, 26], ['Contoh Agus', 'Marketing C', 1, 370], ['Contoh Maya', 'Marketing C', 0, 0]];
+    const nasabah = org.map(([nama, m, s, j], i) => ({ id: 'N' + i, nama, marketing: m, status: s ? String(s) : '', update: s ? lalu(j) : '', kondisi: s === 2 ? 'Simulasi sudah dikirim, masih dipertimbangkan.' : '', rencana: '', hp: '', detail: [['Marketing', m], ['Nama Nasabah yang dipegang', nama], ['Nomor HP Nasabah', '']], info: [['Kebutuhan & data KPR', 'Contoh: takeover KPR, sisa pokok Rp300 juta.']], berkas: s === 4 ? master.slice(0, 5).map(x => x.nama) : s === 5 ? master.map(x => x.nama) : [] }));
+    dataDemo = { ok: true, hariTanpaKabar: 14, staging: st.map((n, i) => ({ kode: String(i + 1), nama: n, ket: ket[i], diam: i === 5, berkas: i === 3 || i === 4, approval: i === 4 })), master, nasabah, kolomAdmin: ['Marketing', 'Nama Nasabah yang dipegang', 'Nomor HP Nasabah'], marketing: ['Marketing A', 'Marketing B', 'Marketing C'],
+      riwayat: nasabah.filter(n => n.update).sort((a, b) => a.update < b.update ? 1 : -1).map(n => ({ id: n.id, nama: n.nama, marketing: n.marketing, waktu: n.update, status: st[n.status - 1], kondisi: n.kondisi })),
+      faq: [['Syarat', 'Rumah masih PPJB atau AJB, bisa diproses?', 'Belum bisa. Sertifikat harus sudah SHM.'], ['Syarat', 'Karyawan kontrak bisa takeover?', 'Belum bisa. Pemohon harus karyawan tetap.'], ['Biaya', 'Simulasinya bayar?', 'Tidak, simulasi dan konsultasi gratis.']].map(f => ({ kategori: f[0], tanya: f[1], jawab: f[2] })) };
+  }
+  const X = dataDemo;
+  if (q.pin) peranDemo = 'admin';
+  if (aksi === 'update') { const n = X.nasabah.find(x => x.id === q.id), s = X.staging.find(x => x.kode === q.status); Object.assign(n, { status: q.status, update: q.waktu, kondisi: q.kondisi || n.kondisi, rencana: q.rencana || n.rencana }); if (s.berkas) n.berkas = q.berkas; X.riwayat.unshift({ id: n.id, nama: n.nama, marketing: n.marketing, waktu: q.waktu, status: s.nama, kondisi: q.kondisi }); }
+  if (aksi === 'nasabah') { const [m, nm, hp] = X.kolomAdmin.map(k => q.isi[k]); let n = X.nasabah.find(x => x.id === q.id); if (!n) X.nasabah.push(n = { id: 'N' + X.nasabah.length, status: '', update: '', kondisi: '', rencana: '', info: [], berkas: [] }); Object.assign(n, { nama: nm, marketing: m, hp, detail: X.kolomAdmin.map(k => [k, q.isi[k]]) }); if (!X.marketing.includes(m)) X.marketing.push(m); }
+  return Promise.resolve(JSON.parse(JSON.stringify({ ...X, peran: peranDemo, sekarang: wib() })));
+}
+gambar(); muat();
+</script>
+</body>
+</html>
