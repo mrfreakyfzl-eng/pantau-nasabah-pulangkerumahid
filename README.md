@@ -27,7 +27,7 @@ Salin URL yang berakhiran `/exec`.
 
 **5. Aktifkan GitHub Pages.** Settings > Pages > Deploy from a branch > `main` / root.
 
-**6. Bagikan.** Buka web > Admin > masuk dengan PIN admin > **Salin tautan tim**, lalu kirim ke marketing.
+**6. Bagikan.** Buka web > Admin > masuk dengan PIN admin > **Salin tautan**, lalu kirim ke marketing.
 
 ## Yang berubah di spreadsheet saat `siapkan` dijalankan
 
@@ -37,10 +37,12 @@ Salin URL yang berakhiran `/exec`.
 
 ## Perlu diketahui
 
-- Marketing masuk dengan kode tim, memilih nama, lalu hanya menerima data nasabahnya sendiri. Penyaringan terjadi di skrip, bukan di tampilan.
-- Tanpa PIN, marketing masih bisa memilih nama rekannya. Untuk mencegahnya: Pantau KPR > **3. Buat PIN tiap marketing**, lalu bagikan PIN dari tab `Daftar Marketing` secara pribadi.
+- Layar masuk: pilih Marketing atau Admin. Marketing memilih nama dan memasukkan kodenya, lalu hanya menerima data nasabahnya sendiri. Penyaringan terjadi di skrip, bukan di tampilan.
+- Kode marketing: PIN pribadi di tab `Daftar Marketing` (buat lewat Pantau KPR > **3. Buat PIN tiap marketing**). Nama yang belum punya PIN memakai kode tim, sehingga rekan lain juga bisa membukanya.
 - Dashboard dan billboard hanya berisi jumlah, tanpa nama nasabah dan marketing. Rekap per marketing ada di menu Admin.
-- Jika ada yang keluar dari tim, ganti kode tim dan hapus atau ganti PIN-nya.
+- Daftar nama marketing tampil di layar masuk tanpa kode. Data lain tidak.
+- 10 kali salah kode untuk satu nama akan mengunci nama itu 15 menit.
+- Jika ada yang keluar dari tim, ganti PIN-nya dan kode tim.
 - Update dengan tanggal mundur masuk ke riwayat, tetapi tidak menimpa status yang lebih baru.
 - Supaya cepat, skrip menyimpan salinan data maksimal 5 menit. Perubahan lewat web atau diketik di spreadsheet langsung membuang salinan itu; menghapus baris bisa baru terlihat setelah 5 menit.
 - Buka URL `/exec` di browser untuk melihat `versi` skrip yang aktif.

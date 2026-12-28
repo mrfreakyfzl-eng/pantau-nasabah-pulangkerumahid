@@ -12,10 +12,17 @@ const srv = http.createServer((q, r) => {
   p.on('pageerror', x => err.push(x.message)); p.setDefaultTimeout(5000);
   const foto = async (n, pg = p) => { if (out) await pg.screenshot({ path: `${out}/${n}.png`, fullPage: true }); assert(await pg.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'melebar: ' + n); };
   try {
-    const tim = U + '/#kode=' + b.props.KODE_TIM, bersih = async (pg = p) => assert(!/Uji/.test(await pg.innerText('main')), 'nama nasabah terlihat');
-    await p.goto(U + '/'); await p.fill('#kode', 'salah'); await p.click('form button'); await p.waitForSelector('text=Kode akses salah');
-    await p.goto('about:blank'); await p.goto(tim); await p.waitForSelector('#p-m'); assert(!p.url().includes('kode')); await foto('1-pilih-nama');
-    await p.selectOption('#p-m', 'Ani'); await p.click('form button'); await p.waitForSelector('text=Masuk sebagai Ani');
+    const v3 = /VERSI = 3/.test(fs.readFileSync(__dirname + '/../Code.gs', 'utf8')), tim = b.props.KODE_TIM, bersih = async (pg = p) => assert(!/Uji/.test(await pg.innerText('main')), 'nama nasabah terlihat');
+    const masukTim = async (pg, nama, kode) => {
+      await pg.click('main >> text=Marketing');
+      if (v3) { await pg.fill('#m-kode', tim); await pg.click('form button'); }
+      await pg.waitForSelector('#m-nama option:has-text("' + nama + '")', { state: 'attached' }); await pg.selectOption('#m-nama', nama);
+      if (await pg.locator('#m-kode').count()) await pg.fill('#m-kode', kode); await pg.click('form button');
+    };
+    await p.goto(U + '/'); await p.waitForSelector('text=Masuk sebagai'); await foto('0-awal');
+    await p.click('main >> text=Admin'); await p.fill('#m-kode', 'salah'); await foto('1-admin'); await p.click('form button'); await p.waitForSelector('text=salah.'); await p.click('text=Kembali');
+    if (!v3) { await masukTim(p, 'Ani', 'ngawur'); await p.waitForSelector('text=Kode salah untuk nama ini'); assert.equal(await p.inputValue('#m-nama'), 'Ani'); await foto('1-marketing'); await p.click('text=Kembali'); }
+    await masukTim(p, 'Ani', tim); await p.waitForSelector('text=Masuk sebagai Ani');
     assert(!(await p.content()).includes('Uji Tiga')); assert.equal(await p.locator('nav >> text=Admin').count(), 0);
     await p.click('label:has-text("Uji Satu")'); await p.click('text=Simpan update'); await p.waitForSelector('text=Pilih status staging dulu');
     await p.click('label:has-text("Sudah pemberkasan")'); await p.click('label:has-text("KK terbaru")'); await p.click('label:has-text("Sertifikat SHM")');
@@ -28,20 +35,19 @@ const srv = http.createServer((q, r) => {
     await p.click('nav >> text=FAQ'); await p.type('#q-f', 'ppjb'); assert.equal(await p.locator('details').count(), 1);
     // dibuka lagi: langsung tampil dari salinan, walaupun server lambat
     jeda = 1500; await p.goto('about:blank'); await p.goto(U + '/#isi'); await p.waitForSelector('label:has-text("Uji Satu")', { timeout: 700 }); await p.waitForTimeout(1700); jeda = 0;
-    // PIN dipasang belakangan: perangkat yang sudah masuk diminta PIN
-    b.g.buatPinMarketing(); await p.goto('about:blank'); await p.goto(U + '/#isi'); await p.waitForSelector('#p-pin'); await foto('5-pin');
-    await p.fill('#p-pin', '111'); await p.click('form button'); await p.waitForSelector('text=PIN salah');
-    await p.fill('#p-pin', b.ss.getSheetByName('Daftar Marketing').c.find(r => r[0] === 'Ani')[1]); await p.click('form button'); await p.waitForSelector('text=Masuk sebagai Ani');
+    // kode pribadi dipasang belakangan: perangkat yang sudah masuk harus masuk ulang
+    b.g.buatPinMarketing(); const pin = b.ss.getSheetByName('Daftar Marketing').c.find(r => r[0] === 'Ani')[1];
+    await p.goto('about:blank'); await p.goto(U + '/#isi'); await p.waitForSelector('text=Silakan masuk lagi'); assert(!(await p.content()).includes('Uji')); assert(!(await p.evaluate(() => JSON.stringify(localStorage))).includes('Uji'));
+    await p.click('text=Kembali'); await masukTim(p, 'Ani', pin); await p.waitForSelector('text=Masuk sebagai Ani');
     await p.reload(); await p.waitForSelector('text=Masuk sebagai Ani');
-    await p.click('text=Ganti nama'); await p.waitForSelector('#p-m'); assert(!(await p.content()).includes('Uji')); assert(!(await p.evaluate(() => JSON.stringify(localStorage))).includes('Uji'));
     // admin
-    await p.click('header >> text=Keluar'); await p.fill('#kode', b.props.PIN_ADMIN); await p.click('form button'); await p.click('nav >> text=Admin'); await p.waitForSelector('#a-0'); assert(!(await p.evaluate(() => JSON.stringify(localStorage))).includes('Uji'));
+    await p.click('header >> text=Keluar'); await p.waitForSelector('main >> text=Marketing'); await p.click('main >> text=Admin'); await p.fill('#m-kode', b.props.PIN_ADMIN); await p.click('form button'); await p.click('nav >> text=Admin'); await p.waitForSelector('#a-0'); assert(!(await p.evaluate(() => JSON.stringify(localStorage))).includes('Uji'));
     await p.fill('#a-0', 'Bayu'); await p.fill('#a-1', 'Uji Baru'); await p.fill('#a-2', '+62 812-0000-0009'); await foto('6-admin');
     await p.click('form button'); await p.waitForSelector('text=Data nasabah tersimpan');
     await p.click('nav >> text=Dashboard'); await bersih(); await p.click('button.bar:has-text("Belum diisi")'); assert.equal(await p.locator('details').count(), 3);
     await p.click('nav >> text=Isi Update'); await p.selectOption('#f-m', 'Bayu'); await p.waitForSelector('text=Uji Baru');
     const d = await (await br.newContext({ viewport: { width: 1600, height: 900 } })).newPage(); d.on('pageerror', x => err.push(x.message)); d.setDefaultTimeout(5000);
-    await d.goto(tim); await d.click('nav >> text=Dashboard'); await d.click('text=Buka billboard'); await bersih(d); await foto('8-billboard', d);
+    await d.goto(U + '/'); await masukTim(d, 'Ani', pin); await d.click('nav >> text=Dashboard'); await d.click('text=Buka billboard'); await bersih(d); await foto('8-billboard', d);
     assert.deepEqual(err, []); console.log('Semua tes browser lulus');
   } catch (x) { console.error(x, err); process.exitCode = 1; if (out) await p.screenshot({ path: out + '/gagal.png' }); }
   await br.close(); srv.close();

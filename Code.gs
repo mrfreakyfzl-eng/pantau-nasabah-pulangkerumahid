@@ -11,7 +11,7 @@ var ZONA = 'Asia/Jakarta'; // semua jam di web memakai WIB
 
 var TAB = { riwayat: 'Riwayat Update', ceklis: 'Checklist Berkas', master: 'Master Berkas', faq: 'FAQ', marketing: 'Daftar Marketing' };
 var HARI_TANPA_KABAR = 14;
-var VERSI = 3; // terlihat saat URL /exec dibuka
+var VERSI = 4; // terlihat saat URL /exec dibuka
 var SIMPANAN_DETIK = 300; // salinan sementara supaya web cepat; dibuang tiap ada perubahan
 var FORMAT_WAKTU = 'dd/MM/yyyy HH:mm';
 
@@ -164,7 +164,7 @@ function ganti_(kunci, tanya) {
 }
 function teksKode_() {
   var p = PropertiesService.getScriptProperties();
-  return 'Kode tim (untuk marketing): ' + p.getProperty('KODE_TIM') + '\nPIN admin (hanya untuk Anda): ' + p.getProperty('PIN_ADMIN');
+  return 'Kode tim (untuk marketing yang belum punya PIN): ' + p.getProperty('KODE_TIM') + '\nPIN admin (hanya untuk Anda): ' + p.getProperty('PIN_ADMIN');
 }
 function pesan_(t) { try { SpreadsheetApp.getUi().alert(t); } catch (e) { console.log(t); } }
 function acak_(n) { return Utilities.getUuid().replace(/-/g, '').slice(0, n); }
@@ -176,24 +176,16 @@ function doGet() { return json_({ ok: true, versi: VERSI, pesan: 'Penghubung akt
 function doPost(e) {
   try {
     var q = JSON.parse(e.postData.contents);
-    var peran = cekKode_(q.kode);
-    if (!peran) { Utilities.sleep(1000); return json_({ ok: false, kodeSalah: true, pesan: 'Kode akses salah.' }); }
     var ss = SpreadsheetApp.getActive();
-    if (q.aksi === 'masuk') return json_(masuk_(ss, peran));
+    // Satu-satunya permintaan tanpa kode: nama marketing untuk layar masuk
+    if (q.aksi === 'nama') return json_({ ok: true, versi: VERSI, marketing: dataCepat_(ss).marketing });
 
-    var siapa = '', pin = daftarPin_(ss);
-    if (peran === 'tim' && q.sebagai) {
-      siapa = String(q.sebagai).trim();
-      var pinnya = pin[norm_(siapa)];
-      if (pinnya && String(q.pin || '').trim() !== pinnya) {
-        if (q.pin) Utilities.sleep(1000);
-        return json_({ ok: false, pinSalah: true, pesan: q.pin ? 'PIN salah.' : 'Masukkan PIN Anda.' });
-      }
-    }
+    var pin = daftarPin_(ss), akses = akses_(q, pin);
+    if (akses.pesan) return json_({ ok: false, kodeSalah: true, pesan: akses.pesan });
+    var peran = akses.peran, siapa = akses.siapa;
     if (q.aksi === 'data') { /* hanya membaca */ }
     else if (q.aksi === 'update') {
       if (peran === 'tim') { // marketing hanya bisa mengisi nasabahnya sendiri
-        if (!siapa) throw new Error('Pilih nama Anda dulu.');
         q.marketing = siapa;
       }
       kunci_(function () { simpanUpdate_(ss, q); });
@@ -210,8 +202,8 @@ function doPost(e) {
     }
     d.ok = true; d.peran = peran; d.sebagai = siapa; d.sekarang = jamWib_(0);
     if (peran === 'tim') { // data nasabah marketing lain tidak pernah dikirim ke perangkat
-      d.berpin = d.marketing.filter(function (m) { return pin[norm_(m)]; });
-      d.nasabah = d.nasabah.filter(function (n) { return siapa && norm_(n.marketing) === norm_(siapa); });
+      d.marketing = [siapa];
+      d.nasabah = d.nasabah.filter(function (n) { return norm_(n.marketing) === norm_(siapa); });
       var milik = {};
       d.nasabah.forEach(function (n) { milik[n.id] = 1; });
       d.riwayat = d.riwayat.filter(function (x) { return milik[x.id]; });
@@ -222,15 +214,6 @@ function doPost(e) {
   } catch (err) {
     return json_({ ok: false, pesan: err.message || String(err) });
   }
-}
-
-/** Login ringan: hanya membaca daftar nama, supaya layar berikutnya cepat muncul. */
-function masuk_(ss, peran) {
-  if (peran === 'admin') return { ok: true, ringan: true, peran: peran, marketing: [] };
-  var u = utama_(ss), n = u.sheet.getLastRow() - u.baris, pin = daftarPin_(ss);
-  var baris = n < 1 ? [] : u.sheet.getRange(u.baris + 1, 1, n, u.header.length).getDisplayValues();
-  var nama = daftarMarketing_(ss, baris.filter(function (r) { return r[u.kol.nama].trim(); }).map(function (r) { return { marketing: r[u.kol.marketing].trim() }; }));
-  return { ok: true, ringan: true, peran: peran, marketing: nama, berpin: nama.filter(function (m) { return pin[norm_(m)]; }) };
 }
 
 /* Salinan sementara (CacheService, hanya bisa dibaca skrip ini). Kuncinya memakai nomor versi,
@@ -254,12 +237,22 @@ function buangSimpanan_() { CacheService.getScriptCache().put('v', acak_(8), 216
 /** Perubahan yang diketik langsung di spreadsheet juga segera terlihat di web. */
 function onEdit() { try { buangSimpanan_(); } catch (e) { console.log(e); } }
 
-function cekKode_(kode) {
-  var p = PropertiesService.getScriptProperties(), k = String(kode || '').trim();
-  if (!k) return null;
-  if (k === p.getProperty('PIN_ADMIN')) return 'admin';
-  if (k === p.getProperty('KODE_TIM')) return 'tim';
-  return null;
+/**
+ * Admin: PIN admin. Marketing: nama + kodenya sendiri (kolom PIN di tab Daftar Marketing),
+ * atau kode tim selama nama itu belum punya PIN. 10 kali salah = terkunci 15 menit.
+ */
+function akses_(q, pin) {
+  var p = PropertiesService.getScriptProperties(), k = String(q.kode || '').trim(), siapa = String(q.sebagai || '').trim();
+  var c = CacheService.getScriptCache(), kunci = 'gagal_' + (siapa ? norm_(siapa).slice(0, 60) : 'admin'), gagal = Number(c.get(kunci)) || 0;
+  if (gagal >= 10) return { pesan: 'Terlalu banyak salah kode. Coba lagi 15 menit lagi.' };
+  if (k) {
+    if (!siapa && k === p.getProperty('PIN_ADMIN')) return { peran: 'admin', siapa: '' };
+    if (siapa && k === (pin[norm_(siapa)] || p.getProperty('KODE_TIM'))) return { peran: 'tim', siapa: siapa };
+    c.put(kunci, String(gagal + 1), 900);
+    Utilities.sleep(1000);
+  }
+  if (!siapa) return { pesan: 'Kode admin salah.' };
+  return { pesan: pin[norm_(siapa)] && k === p.getProperty('KODE_TIM') ? 'Nama ini sudah punya kode sendiri. Pakai kode pribadi, bukan kode tim.' : 'Kode salah untuk nama ini.' };
 }
 function kunci_(f) {
   var l = LockService.getScriptLock();

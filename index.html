@@ -42,6 +42,7 @@ textarea{min-height:84px;resize:vertical}
 .tbl:disabled{opacity:.6;cursor:wait}
 .tbl.dua-warna{background:#fff;color:var(--hijau);border:1px solid var(--hijau)}
 .penuh{width:100%}
+.besar{min-height:64px;font-size:18px}
 .baris{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .salah{background:var(--awas-latar);color:var(--awas);border:1px solid #efc3a9;padding:12px;border-radius:8px;margin-bottom:14px}
 .info{background:var(--muda);padding:10px 12px;border-radius:8px;margin-top:12px;font-size:15px;overflow-wrap:anywhere}
@@ -102,13 +103,12 @@ const simpan = { ambil: k => { try { return localStorage.getItem('pn_' + k) || '
 const wib = () => new Date().toLocaleString('sv-SE', { timeZone: 'Asia/Jakarta' }).replace(' ', 'T').slice(0, 16);
 
 let D = null, galat = '', sibuk = false, layar = 'isi', kode = '', terakhir = '';
-let sebagai = simpan.ambil('sebagai'), pin = simpan.ambil('pin'), mintaPin = '', isiPin = '';
+let sebagai = simpan.ambil('sebagai'), pin = simpan.ambil('pin'), N = { sebagai: '', nama: [], pilih: '', isi: '', lama: false, berpin: [], tim: '' };
+try { N.nama = JSON.parse(simpan.ambil('nama') || '[]'); } catch {}
 let F = formBaru(''), saring = { m: '', s: '', q: '' }, edit = null, faqCari = '';
 function formBaru(marketing) { return { marketing, id: '', waktu: '', status: '', berkas: new Set(), kondisi: '', rencana: '', cari: '', selesai: null }; }
 
-// Tautan tim: .../#kode=xxxx, kode langsung tersimpan di HP marketing
-const hashKode = /^#kode=(.+)$/.exec(location.hash);
-if (hashKode) { simpan.taruh('kode', decodeURIComponent(hashKode[1])); history.replaceState(null, '', location.pathname); }
+if (/^#kode=/.test(location.hash)) { N.isi = decodeURIComponent(location.hash.slice(6)); history.replaceState(null, '', location.pathname); } // tautan tim lama
 kode = simpan.ambil('kode');
 if (/^#(isi|nasabah|dashboard|billboard|faq|admin)$/.test(location.hash)) layar = location.hash.slice(1);
 
@@ -124,7 +124,7 @@ async function panggil(aksi, isi = {}) {
 // Data terakhir disimpan di perangkat supaya web langsung tampil, lalu diperbarui di belakang.
 // Marketing: hanya nasabahnya sendiri. Admin: hilang saat tab ditutup. Terhapus saat Keluar.
 const gudang = () => D?.peran === 'admin' ? sessionStorage : localStorage;
-function pasang(r) { D = r; terakhir = wib().slice(11); if (!r.ringan) try { hapusSalinan(); gudang().setItem('pn_data', JSON.stringify(r)); } catch {} }
+function pasang(r) { D = r; terakhir = wib().slice(11); try { hapusSalinan(); gudang().setItem('pn_data', JSON.stringify(r)); } catch {} }
 function hapusSalinan() { try { localStorage.removeItem('pn_data'); sessionStorage.removeItem('pn_data'); } catch {} }
 function pakaiSalinan() {
   try {
@@ -139,33 +139,32 @@ async function muat(diam) {
   if (ini !== urut) return;
   const lama = segar; segar = false;
   if (r.ok && !r.ringkasan) { D = null; galat = 'Skrip di spreadsheet belum versi terbaru. Admin: perbarui Code.gs, lalu terbitkan versi baru.'; return gambar(); }
-  if (r.pinSalah || r.namaSalah) { // PIN baru dipasang atau diganti, atau nama dihapus admin
-    if (r.pinSalah) mintaPin = sebagai;
-    lupaNama(); hapusSalinan(); D = null; galat = r.pesan; return masuk();
+  if (r.pinSalah || r.namaSalah || r.kodeSalah) { // kode diganti atau nama dihapus admin: masuk ulang
+    const n = sebagai; keluar(); N.sebagai = n ? 'marketing' : 'admin'; N.pilih = r.namaSalah ? '' : n; galat = r.pesan + ' Silakan masuk lagi.'; gambar(); return ambilNama();
   }
   if (r.ok) { pasang(r); if (!F.id) F.marketing = r.sebagai || F.marketing; galat = ''; }
-  else if (r.kodeSalah) { D = null; kode = ''; simpan.taruh('kode', ''); hapusSalinan(); galat = 'Kode akses salah atau sudah diganti. Minta kode terbaru ke admin.'; }
   else galat = r.pesan;
   // pembaruan otomatis tidak boleh mengganggu orang yang sedang mengetik
-  if (!diam || (lama && !F.id && !F.selesai && !edit) || ['dashboard', 'billboard'].includes(layar) || r.kodeSalah) gambar(); else if (lama) jam();
+  if (!diam || (lama && !F.id && !F.selesai && !edit) || ['dashboard', 'billboard'].includes(layar)) gambar(); else if (lama) jam();
 }
-// Login: daftar nama dulu, data lengkap menyusul di belakang
-async function masuk() {
-  const ini = ++urut, r = await panggil('masuk');
-  if (ini !== urut) return;
-  if (r.ok) { pasang({ hariTanpaKabar: 14, sekarang: wib(), staging: [], master: [], nasabah: [], riwayat: [], faq: [], kolomAdmin: [], berpin: [], sebagai: '', ...r }); gambar(); }
-  else if (r.kodeSalah || r.jaringan) {
-    if (r.kodeSalah) { kode = ''; simpan.taruh('kode', ''); galat = 'Kode akses salah atau sudah diganti. Minta kode terbaru ke admin.'; } else galat = r.pesan;
-    return gambar();
-  }
-  return muat(); // skrip lama yang belum mengenal 'masuk' juga lewat sini
+// Nama marketing untuk layar masuk; daftar terakhir dipakai dulu supaya tidak menunggu
+async function ambilNama() {
+  const r = await panggil('nama', { kode: '', sebagai: '', pin: '' });
+  if (r.ok) { N.nama = r.marketing; N.lama = false; simpan.taruh('nama', JSON.stringify(r.marketing)); }
+  else if (r.kodeSalah) { N.lama = true; N.nama = []; } // skrip versi 3: nama baru bisa dibaca setelah kode tim
+  else N.galat = r.pesan;
+  if (!D && !sibuk) gambar();
 }
-setInterval(() => { if (!document.hidden && D && !D.ringan && !sibuk) muat(true); }, 30000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden && D && !D.ringan && !sibuk) muat(true); });
+setInterval(() => { if (!document.hidden && D && !sibuk) muat(true); }, 30000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && D && !sibuk) muat(true); });
 setInterval(jam, 5000);
 function jam() { $('#jam').textContent = layar === 'billboard' ? tgl(wib()) + ' WIB' : segar ? 'Memperbarui data...' : ''; }
 
-function lupaNama() { sebagai = pin = isiPin = ''; simpan.taruh('sebagai', ''); simpan.taruh('pin', ''); F = formBaru(''); saring = { m: '', s: '', q: '' }; }
+function keluar() {
+  urut++; hapusSalinan(); D = null; edit = null; kode = sebagai = pin = galat = ''; layar = 'isi';
+  ['kode', 'sebagai', 'pin'].forEach(k => simpan.taruh(k, ''));
+  F = formBaru(''); saring = { m: '', s: '', q: '' }; N = { ...N, sebagai: '', pilih: '', isi: '', tim: '' }; if (N.lama) N.nama = [];
+}
 
 /* ---------- bantuan ---------- */
 const nas = id => D.nasabah.find(n => n.id === id);
@@ -192,24 +191,19 @@ function gambar() {
   const menu = [['isi', 'Isi Update'], ['nasabah', admin ? 'Nasabah' : 'Nasabah Saya'], ['dashboard', 'Dashboard'], ['faq', 'FAQ'], ...(admin ? [['admin', 'Admin']] : [])];
   $('#nav').innerHTML = D ? menu.map(([k, t]) => `<button data-ke="${k}" ${layar === k ? 'aria-current="page"' : ''}>${t}</button>`).join('') : '';
   const salah = galat ? `<div class="salah" role="alert">${e(galat)}</div>` : '';
-  if (!D) $('#isi').innerHTML = `<div class="sempit">${salah}${!kode ? vKode() : galat ? '<button class="tbl" data-a="muat">Coba lagi</button>' : '<p class="kartu">Memeriksa kode...</p>'}</div>`;
-  else if (!admin && !D.sebagai && ['isi', 'nasabah'].includes(layar)) $('#isi').innerHTML = `<div class="sempit">${salah}${vPilih()}</div>`;
-  else if (D.ringan) $('#isi').innerHTML = `<div class="sempit">${salah}${galat ? '<button class="tbl" data-a="muat">Coba lagi</button>' : '<p class="kartu">Kode benar. Memuat data...</p>'}</div>`;
+  if (!D) $('#isi').innerHTML = `<div class="sempit">${salah}${!kode ? vMasuk() : galat ? '<button class="tbl" data-a="muat">Coba lagi</button> <button class="tbl dua-warna" data-a="keluar">Keluar</button>' : '<p class="kartu">Memuat data...</p>'}</div>`;
   else $('#isi').innerHTML = salah + { isi: vIsi, nasabah: vNasabah, dashboard: vDashboard, billboard: vDashboard, faq: vFaq, admin: vAdmin }[layar]();
   jam();
   const f = fokus && document.getElementById(fokus);
   if (f) { f.focus({ preventScroll: true }); if (posisi != null && f.setSelectionRange) try { f.setSelectionRange(posisi, posisi); } catch {} }
 }
-function vKode() {
-  return `<form class="kartu" data-f="kode"><h2>Masuk</h2><p class="redup">Marketing memakai kode tim. Admin memakai PIN admin.</p>
-  <label class="l" for="kode">Kode akses</label><input id="kode" type="password" autocomplete="off" autocapitalize="off" required><br><br><button class="tbl penuh">Masuk</button></form>`;
-}
-function vPilih() {
-  const perlu = mintaPin && D.berpin.includes(mintaPin);
-  return `<form class="kartu" data-f="nama"><h2>Siapa nama Anda?</h2><p class="redup">Yang tampil hanya nasabah yang Anda pegang.</p>
-    <select id="p-m" data-pilih aria-label="Nama marketing" required>${pilihan(D.marketing, mintaPin, 'Pilih nama Anda')}</select>
-    ${perlu ? '<label class="l" for="p-pin">PIN Anda</label><input id="p-pin" value="${e(isiPin)}" data-pin type="password" inputmode="numeric" autocomplete="off" required><p class="redup">PIN diberikan oleh admin. Cukup sekali di perangkat ini.</p>' : ''}
-    <br><br><div id="galat-form"></div><button class="tbl penuh" ${mintaPin ? '' : 'disabled'}>Lanjut</button></form>`;
+function vMasuk() {
+  if (!N.sebagai) return `<section class="kartu"><h2>Masuk sebagai</h2><br><button class="tbl penuh besar" data-masuk="marketing">Marketing</button><br><br><button class="tbl dua-warna penuh besar" data-masuk="admin">Admin</button></section>`;
+  const m = N.sebagai === 'marketing', langkahTim = m && N.lama && !N.nama.length, tanpaKode = m && N.lama && N.nama.length && !N.berpin.includes(N.pilih);
+  return `<form class="kartu" data-f="masuk"><h2>Masuk sebagai ${m ? 'marketing' : 'admin'}</h2>
+    ${m && !langkahTim ? `<label class="l" for="m-nama">Nama</label><select id="m-nama" data-pilih required>${pilihan(N.nama, N.pilih, N.nama.length ? 'Pilih nama Anda' : N.galat ? 'Daftar nama gagal dimuat' : 'Memuat nama...')}</select>` : ''}
+    ${tanpaKode ? '' : `<label class="l" for="m-kode">${langkahTim ? 'Kode tim' : 'Kode'}</label><input id="m-kode" data-kode type="password" autocomplete="off" autocapitalize="off" value="${e(N.isi)}" required>`}
+    <br><br><div id="galat-form"></div><button class="tbl penuh">${langkahTim ? 'Lanjut' : 'Masuk'}</button><br><br><button type="button" class="tbl dua-warna penuh" data-masuk="">Kembali</button></form>`;
 }
 
 function vIsi() {
@@ -219,7 +213,7 @@ function vIsi() {
   const tampil = n ? [n] : milik.filter(x => x.nama.toLowerCase().includes(F.cari.toLowerCase()));
   let no = 1, h = '<form class="sempit" data-f="update">' + (D.peran === 'admin'
     ? `<section class="kartu"><h2>${no++}. Nama marketing</h2><select id="f-m" data-i="marketing" aria-label="Nama marketing">${pilihan(D.marketing, F.marketing, 'Pilih marketing')}</select></section>`
-    : `<section class="kartu baris" style="justify-content:space-between"><span>Masuk sebagai <b>${e(D.sebagai)}</b></span><button type="button" class="tbl dua-warna" data-a="gantinama">Ganti nama</button></section>`);
+    : `<p class="redup" style="margin:0 0 12px">Masuk sebagai <b>${e(D.sebagai)}</b></p>`);
   if (F.marketing) {
     h += `<section class="kartu"><h2>${no++}. Nasabah</h2>` + (n ? '' : `<p class="redup">${milik.length} nasabah terdaftar atas nama ${e(F.marketing)}.</p>`);
     if (!n && milik.length > 6) h += `<input id="f-cari" data-i="cari" type="search" placeholder="Cari nama nasabah" value="${e(F.cari)}" aria-label="Cari nama nasabah">`;
@@ -289,7 +283,7 @@ function vAdmin() {
     return `<label class="l" for="a-${i}">${e(h)}</label><input id="a-${i}" name="${e(h)}" value="${e(nilai[h])}" ${mkt ? 'list="dm" placeholder="Pilih atau ketik nama baru"' : ''} ${mkt || nm ? 'required' : ''} ${/hp|wa|telp/i.test(h) ? 'inputmode="tel" placeholder="+62 812-3456-7890"' : ''}>`; }).join('');
   return `<div class="sempit"><form class="kartu" data-f="nasabah"><h2>${n ? 'Ubah data nasabah' : 'Tambah nasabah'}</h2><p class="redup">Langsung masuk ke spreadsheet.</p>${kol}<datalist id="dm">${D.marketing.map(m => `<option value="${e(m)}">`).join('')}</datalist><br><br><div id="galat-form"></div>
     <div class="baris"><button class="tbl" ${sibuk ? 'disabled' : ''}>${sibuk ? 'Menyimpan...' : n ? 'Simpan perubahan' : 'Tambah nasabah'}</button>${n ? '<button type="button" class="tbl dua-warna" data-a="bataledit">Batal</button>' : ''}</div></form>
-    ${vRekap()}<section class="kartu"><h2>Tautan untuk marketing</h2><p class="redup">Kirim lewat WhatsApp. Marketing tinggal klik lalu memilih nama, tanpa mengetik kode. Jangan dibagikan ke luar tim.</p><button class="tbl dua-warna" data-salin="${e(location.origin + location.pathname + '#kode=' + encodeURIComponent(D.kodeTim))}">Salin tautan tim</button></section>
+    ${vRekap()}<section class="kartu"><h2>Tautan untuk marketing</h2><p class="redup">Kirim lewat WhatsApp. Marketing memilih nama, lalu memasukkan kodenya masing-masing (kolom PIN di tab Daftar Marketing).</p><button class="tbl dua-warna" data-salin="${e(location.origin + location.pathname)}">Salin tautan</button></section>
     <section class="kartu"><h2>Yang diatur dari spreadsheet</h2><p>Isi FAQ di tab <b>FAQ</b>, daftar berkas di tab <b>Master Berkas</b>, dan status di tabel <b>Kategori Status Staging</b>. Perubahannya langsung muncul di web.</p></section></div>`;
 }
 
@@ -309,8 +303,8 @@ document.addEventListener('click', async ev => {
   else if (d.salin !== undefined) { const t = b.textContent; try { await navigator.clipboard.writeText(d.salin); b.textContent = 'Tersalin'; } catch { prompt('Salin teks ini:', d.salin); } setTimeout(() => b.textContent = t, 1500); }
   else if (d.a === 'ganti' || d.a === 'lagi') { F = formBaru(F.marketing); gambar(); scrollTo(0, 0); }
   else if (d.a === 'bataledit') { edit = null; gambar(); }
-  else if (d.a === 'gantinama') { const d = D; lupaNama(); hapusSalinan(); mintaPin = ''; D = { ...d, sebagai: '', nasabah: [], riwayat: [] }; gambar(); }
-  else if (d.a === 'keluar') { urut++; hapusSalinan(); lupaNama(); mintaPin = galat = kode = ''; simpan.taruh('kode', ''); edit = null; layar = 'isi'; D = null; gambar(); }
+  else if (d.a === 'keluar') { keluar(); gambar(); ambilNama(); }
+  else if (d.masuk !== undefined) { N.sebagai = d.masuk; N.pilih = N.isi = galat = ''; gambar(); $('#isi select, #isi input')?.focus(); if (d.masuk === 'marketing' && N.galat) { N.galat = ''; ambilNama(); } }
 });
 document.addEventListener('change', ev => {
   const t = ev.target;
@@ -318,12 +312,12 @@ document.addEventListener('change', ev => {
   else if (t.name === 'status') { F.status = t.value; gambar(); }
   else if (t.name === 'berkas') { t.checked ? F.berkas.add(t.value) : F.berkas.delete(t.value); $('#hitung').textContent = `${lengkap([...F.berkas])} dari ${wajib().length}`; }
   else if (t.dataset.i === 'marketing') { F = formBaru(t.value); gambar(); }
-  else if (t.dataset.pilih !== undefined) { mintaPin = t.value; isiPin = ''; galat = ''; gambar(); }
+  else if (t.dataset.pilih !== undefined) { N.pilih = t.value; galat = ''; gambar(); }
   else if (t.dataset.c && t.tagName === 'SELECT') { saring[t.dataset.c] = t.value; gambar(); }
 });
 document.addEventListener('input', ev => {
   const t = ev.target, i = t.dataset.i;
-  if (t.dataset.pin !== undefined) isiPin = t.value;
+  if (t.dataset.kode !== undefined) N.isi = t.value;
   else if (i === 'cari') { F.cari = t.value; gambar(); }
   else if (i === 'tgl') F.waktu = t.value + F.waktu.slice(10);
   else if (i === 'jam') F.waktu = F.waktu.slice(0, 11) + t.value;
@@ -335,15 +329,21 @@ document.addEventListener('submit', async ev => {
   ev.preventDefault();
   const f = ev.target.dataset.f;
   if (sibuk) return;
-  if (f === 'kode') { kode = $('#kode').value.trim(); galat = ''; simpan.taruh('kode', kode); gambar(); return masuk(); }
-  if (f === 'nama') {
-    const tombol = ev.target.querySelector('.tbl'), p = $('#p-pin')?.value.trim() || '';
-    sibuk = true; tombol.disabled = true; tombol.textContent = 'Membuka...';
-    urut++;
-    const r = await panggil('data', { sebagai: mintaPin, pin: p }); sibuk = false;
-    if (!r.ok) { tombol.disabled = false; tombol.textContent = 'Lanjut'; return pesanForm(r.pesan); }
-    sebagai = r.sebagai; pin = p; mintaPin = isiPin = galat = ''; simpan.taruh('sebagai', sebagai); simpan.taruh('pin', pin);
-    pasang(r); F = formBaru(sebagai); gambar(); return scrollTo(0, 0);
+  if (f === 'masuk') {
+    const m = N.sebagai === 'marketing', isi = N.isi.trim(), tombol = ev.target.querySelector('.tbl'), teks = tombol.textContent;
+    const gagal = t => { tombol.disabled = false; tombol.textContent = teks; pesanForm(t); };
+    sibuk = true; urut++; tombol.disabled = true; tombol.textContent = 'Memeriksa...';
+    if (m && N.lama && !N.nama.length) { // skrip versi 3
+      const r = await panggil('masuk', { kode: isi, sebagai: '', pin: '' }); sibuk = false;
+      if (!r.ok || r.peran !== 'tim') return gagal(r.jaringan ? r.pesan : 'Kode tim salah.');
+      N = { ...N, nama: r.marketing, berpin: r.berpin, tim: isi, isi: '' }; return gambar();
+    }
+    const sesi = !m ? { kode: isi, sebagai: '', pin: '' } : N.lama ? { kode: N.tim, sebagai: N.pilih, pin: N.berpin.includes(N.pilih) ? isi : '' } : { kode: isi, sebagai: N.pilih, pin: '' };
+    const r = await panggil('data', sesi); sibuk = false;
+    if (!r.ok) return gagal(r.pesan);
+    if ((r.peran === 'admin') !== !m) return gagal(m ? 'Itu kode admin. Kembali, lalu pilih Admin.' : 'Kode admin salah.');
+    ({ kode, sebagai, pin } = sesi); ['kode', 'sebagai', 'pin'].forEach(k => simpan.taruh(k, sesi[k]));
+    N.isi = galat = ''; pasang(r); F = formBaru(r.sebagai); gambar(); return scrollTo(0, 0);
   }
   let r;
   if (f === 'update') {
@@ -368,7 +368,7 @@ document.addEventListener('submit', async ev => {
 
 pakaiSalinan();
 gambar();
-if (D) muat(true); else if (kode && !sebagai) masuk(); else if (kode) muat(); else fetch(API_URL).catch(() => {}); // membangunkan skrip selagi kode diketik
+if (D) muat(true); else if (kode) muat(); else ambilNama();
 </script>
 </body>
 </html>

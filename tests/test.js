@@ -26,7 +26,7 @@ assert.equal(d.nasabah[0].rencana, 'telepon'); assert.equal(d.nasabah[0].berkas.
 assert.match(post({ aksi: 'update', kode: admin, id: 'N0001', marketing: 'Bayu', waktu: w, status: '1' }).pesan, /bukan milik/);
 assert.match(post({ aksi: 'update', kode: admin, id: 'N0001', marketing: 'Ani', waktu: wib(60), status: '1' }).pesan, /masa depan/);
 const isi = { Marketing: 'Bayu', 'Nama Nasabah yang dipegang': 'Uji Empat', 'Nomor HP Nasabah': '081200000004' };
-assert.match(post({ aksi: 'nasabah', kode: tim, isi }).pesan, /Hanya admin/);
+assert.match(post({ aksi: 'nasabah', kode: tim, sebagai: 'Ani', isi }).pesan, /Hanya admin/);
 // admin
 d = post({ aksi: 'nasabah', kode: admin, isi }); assert(d.ok, d.pesan); assert.equal(d.nasabah.length, 4); assert.equal(d.nasabah[3].id, 'N0004'); assert.equal(d.nasabah[3].hp, '081200000004'); assert.equal(d.kodeTim, tim);
 assert.match(post({ aksi: 'nasabah', kode: admin, isi }).pesan, /sudah terdaftar/);
@@ -36,17 +36,15 @@ M.c.push(['Ani', 'Uji Lima', '', '2', '', '', 'N0001']); g.onEdit();
 d = post({ aksi: 'data', kode: admin }); assert.equal(d.nasabah[4].id, 'N0005'); assert.equal(d.nasabah[4].status, '2');
 // marketing: tidak ada data nasabah maupun nama marketing lain yang ikut terkirim
 const rahasia = /Uji|08120|\+62|"kodeTim"|N000\d/;
-let polos = post({ aksi: 'data', kode: tim }); assert(polos.ok); assert.equal(polos.sebagai, ''); assert(!rahasia.test(JSON.stringify(polos)));
-assert.equal(polos.ringkasan.total, 5); assert(!/Ani|Bayu|Citra/.test(JSON.stringify(polos.ringkasan)));
-let ani = post({ aksi: 'data', kode: tim, sebagai: 'ani' }); assert.equal(ani.sebagai, 'Ani'); assert.equal(ani.nasabah.length, 3);
+const nm = post({ aksi: 'nama' }); assert.deepEqual(Object.keys(nm).sort(), ['marketing', 'ok', 'versi']); assert.deepEqual(nm.marketing, ['Ani', 'Bayu', 'Citra']);
+assert(post({ aksi: 'data', kode: tim }).kodeSalah); assert(post({ aksi: 'data', kode: admin, sebagai: 'Ani' }).kodeSalah);
+let ani = post({ aksi: 'data', kode: tim, sebagai: 'ani' }); assert.equal(ani.sebagai, 'Ani'); assert.equal(ani.nasabah.length, 3); assert.equal(ani.ringkasan.total, 5); assert(!/Ani|Bayu|Citra/.test(JSON.stringify(ani.ringkasan))); assert(!/Bayu|Citra|kodeTim/.test(JSON.stringify(ani)));
 assert(!/Uji Tiga|Uji Empat/.test(JSON.stringify(ani))); assert(ani.riwayat.length && ani.riwayat.every(x => x.marketing === 'Ani'));
 assert(post({ aksi: 'data', kode: tim, sebagai: 'Orang Lain' }).namaSalah);
-assert.match(post({ aksi: 'update', kode: tim, id: 'N0001', marketing: 'Ani', waktu: w, status: '1' }).pesan, /Pilih nama/);
+assert.match(post({ aksi: 'update', kode: tim, id: 'N0001', marketing: 'Ani', waktu: w, status: '1' }).pesan, /Kode/);
 assert.match(post({ aksi: 'update', kode: tim, sebagai: 'Bayu', marketing: 'Ani', id: 'N0001', waktu: w, status: '1' }).pesan, /bukan milik/);
 assert(post({ aksi: 'update', kode: tim, sebagai: 'Ani', id: 'N0002', waktu: w, status: '1' }).ok);
-// login ringan dan salinan sementara
-const m = post({ aksi: 'masuk', kode: tim }); assert.deepEqual(m.marketing, ['Ani', 'Bayu', 'Citra']); assert(!rahasia.test(JSON.stringify(m)));
-assert(post({ aksi: 'masuk', kode: 'x' }).kodeSalah);
+// salinan sementara
 const baca = f => { const n = buat.hitung.n; f(); return buat.hitung.n - n; };
 g.onEdit(); const dingin = baca(() => post({ aksi: 'data', kode: admin })), hangat = baca(() => post({ aksi: 'data', kode: admin }));
 assert(hangat <= 1, 'hangat ' + hangat); console.log('Pembacaan sheet: tanpa salinan', dingin, '| dengan salinan', hangat);
@@ -54,8 +52,10 @@ const lain = ss.getSheetByName('Rekap'); lain.getDataRange = () => { throw new E
 // PIN per marketing (opsional)
 g.buatPinMarketing(); const P = ss.getSheetByName('Daftar Marketing'), pin = P.c.find(r => r[0] === 'Ani')[1]; g.buatPinMarketing();
 assert.equal(P.c.filter(r => r[0] === 'Ani').length, 1); assert.equal(P.c.find(r => r[0] === 'Ani')[1], pin); assert.match(pin, /^\d{6}$/);
-for (const p of [undefined, '000000']) { const x = post({ aksi: 'data', kode: tim, sebagai: 'Ani', pin: p }); assert(x.pinSalah && !x.nasabah); }
-assert(post({ aksi: 'update', kode: tim, sebagai: 'Ani', id: 'N0002', waktu: w, status: '1' }).pinSalah);
-assert.equal(post({ aksi: 'data', kode: tim, sebagai: 'Ani', pin }).nasabah.length, 3);
-assert(!JSON.stringify(post({ aksi: 'data', kode: tim })).includes(pin));
+assert.match(post({ aksi: 'data', kode: tim, sebagai: 'Ani' }).pesan, /kode sendiri/);
+assert(post({ aksi: 'update', kode: '000000', sebagai: 'Ani', id: 'N0002', waktu: w, status: '1' }).kodeSalah);
+assert.equal(post({ aksi: 'data', kode: pin, sebagai: 'Ani' }).nasabah.length, 3); assert(post({ aksi: 'data', kode: pin, sebagai: 'Bayu' }).kodeSalah);
+assert(!JSON.stringify(post({ aksi: 'nama' })).includes(pin));
+for (let i = 0; i < 12; i++) post({ aksi: 'data', kode: 'tebak' + i, sebagai: 'Ani' }); // terkunci setelah 10 kali salah
+assert.match(post({ aksi: 'data', kode: pin, sebagai: 'Ani' }).pesan, /Terlalu banyak/); assert(post({ aksi: 'data', kode: admin }).ok);
 console.log('Semua tes backend lulus');
