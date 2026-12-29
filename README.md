@@ -1,8 +1,9 @@
-# Pantau Nasabah
+# Pantaudarirumah
 
 Web untuk marketing mengisi update nasabah harian. Semua data disimpan di Google Spreadsheet; repo ini hanya berisi tampilan dan kode penghubung, tanpa data nasabah.
 
 - `index.html`: web-nya (GitHub Pages)
+- `logo.svg`: logo
 - `Code.gs`: penghubung ke spreadsheet (Google Apps Script)
 
 ## Pemasangan (sekali saja, sekitar 10 menit)
