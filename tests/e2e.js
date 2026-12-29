@@ -30,6 +30,11 @@ const srv = http.createServer((q, r) => {
     await p.click('text=Simpan update'); await p.waitForSelector('text=Update tersimpan');
     assert.equal(b.ss.getSheetByName('Isian Staging Marketing').c[13][3], 'Sudah pemberkasan');
     await p.click('text=Isi nasabah lain'); await foto('2-isi');
+    // kategori baru cukup ditambah di tabel spreadsheet
+    const T = b.ss.getSheetByName('Isian Staging Marketing'); T.c.splice(T.c.findIndex(r => r[0] === '4'), 0, ['7', 'Tidak bisa dilanjutkan', 'Tidak memenuhi syarat atau ada kondisi lain.']); b.g.onEdit();
+    await p.click('#muat'); await p.waitForTimeout(400); await p.click('label:has-text("Uji Dua")'); await p.click('label:has-text("Tidak bisa dilanjutkan")');
+    assert.equal(await p.locator('#hitung').count(), 0); assert.match(await p.getAttribute('#f-k', 'placeholder'), /alasannya/); assert.equal(await p.locator('input[name=status]').last().getAttribute('value'), '7'); await foto('2-gagal');
+    await p.click('text=Ganti nasabah');
     await p.click('nav >> text=Nasabah Saya'); assert.equal(await p.locator('details').count(), 2); await p.click('summary:has-text("Uji Satu")'); await p.waitForSelector('text=Takeover dari bank X'); await foto('3-nasabah');
     await p.click('nav >> text=Dashboard'); await bersih(); assert(!/Ani|Bayu/.test(await p.innerText('main'))); assert.match(await p.innerText('main'), /Belum tersambung/); assert.match(await p.innerText('main'), /1 dari 2 sudah diisi/); assert.match(await p.innerText('tbody tr:first-child'), /N0001\s+Sudah pemberkasan/);
     // baris hasil rumus rekap DM di tab FAQ

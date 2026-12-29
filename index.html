@@ -124,7 +124,14 @@ async function panggil(aksi, isi = {}) {
 // Data terakhir disimpan di perangkat supaya web langsung tampil, lalu diperbarui di belakang.
 // Marketing: hanya nasabahnya sendiri. Admin: hilang saat tab ditutup. Terhapus saat Keluar.
 const gudang = () => D?.peran === 'admin' ? sessionStorage : localStorage;
-function pasang(r) { r.riwayat = r.riwayat.filter(x => x.status); r.ringkasan.aktivitas = r.ringkasan.aktivitas.filter(x => x.status); D = r; terakhir = wib().slice(11); try { hapusSalinan(); gudang().setItem('pn_data', JSON.stringify(r)); } catch {} }
+// Status yang berarti berhenti (misalnya "Tidak bisa dilanjutkan"): tidak perlu ceklis berkas maupun tindak lanjut.
+// Dihitung juga di sini supaya berlaku walaupun skrip di spreadsheet masih versi 6.
+function rapikan(r) {
+  const urutKode = (a, b) => (+a || 1e9) - (+b || 1e9);
+  r.staging.forEach(s => { s.gagal = /tidak (bisa|dapat|memungkinkan|memenuhi)|gagal|batal/i.test(s.nama); if (s.gagal) s.berkas = false; });
+  r.staging.sort((a, b) => urutKode(a.kode, b.kode)); r.ringkasan.staging.sort((a, b) => urutKode(a[0], b[0]));
+}
+function pasang(r) { rapikan(r); r.riwayat = r.riwayat.filter(x => x.status); r.ringkasan.aktivitas = r.ringkasan.aktivitas.filter(x => x.status); D = r; terakhir = wib().slice(11); try { hapusSalinan(); gudang().setItem('pn_data', JSON.stringify(r)); } catch {} }
 function hapusSalinan() { try { localStorage.removeItem('pn_data'); sessionStorage.removeItem('pn_data'); } catch {} }
 function pakaiSalinan() {
   try {
@@ -177,7 +184,7 @@ const namaStatus = n => stg(n.status)?.nama || 'Belum diisi';
 const ringkas = n => n.status || n.update ? `${e(namaStatus(n))} · ${kapan(n.update)}` : 'Belum pernah diisi';
 const wajib = () => D.master.filter(m => m.wajib);
 const lengkap = b => wajib().filter(m => b.includes(m.nama)).length;
-const perluTindak = n => stg(n.status)?.diam || (n.update && hari(n.update) >= D.hariTanpaKabar && !stg(n.status)?.approval);
+const perluTindak = n => stg(n.status)?.diam || (n.update && hari(n.update) >= D.hariTanpaKabar && !stg(n.status)?.approval && !stg(n.status)?.gagal);
 function wa(hp) { const d = String(hp || '').replace(/\D/g, '').replace(/^0/, '62'); return d.length > 8 ? `<a href="https://wa.me/${d}" target="_blank" rel="noopener">${e(hp)}</a>` : e(hp); }
 const pilihan = (arr, kini, kosong) => `<option value="">${kosong}</option>` + arr.map(a => { const [v, t] = Array.isArray(a) ? a : [a, a]; return `<option value="${e(v)}" ${String(v) === String(kini) ? 'selected' : ''}>${e(t)}</option>`; }).join('');
 
@@ -230,7 +237,7 @@ function vIsi() {
     if (s?.berkas) h += `<section class="kartu"><h2>Ceklis berkas</h2><p class="redup">Centang yang sudah diterima. <b id="hitung">${lengkap([...F.berkas])} dari ${wajib().length}</b> berkas wajib lengkap.</p>` +
       [...new Set(D.master.map(m => m.kelompok))].map(k => `<h3>${e(k)}</h3>` + D.master.map((m, i) => m.kelompok !== k ? '' : `<label class="opsi"><input type="checkbox" name="berkas" id="b-${i}" value="${e(m.nama)}" ${F.berkas.has(m.nama) ? 'checked' : ''}><span><b>${e(m.nama)}</b>${m.ket || !m.wajib ? `<small>${e([m.ket, m.wajib ? '' : 'Tidak wajib'].filter(Boolean).join(' · '))}</small>` : ''}</span></label>`).join('')).join('') + '</section>';
     h += `<section class="kartu"><h2>${no++}. Catatan</h2><p class="redup">Boleh dikosongkan.</p>
-      <label class="l" for="f-k">Kondisi nasabah</label><textarea id="f-k" data-i="kondisi" maxlength="1000" placeholder="Contoh: sudah dikirim simulasi, menunggu jawaban istri">${e(F.kondisi)}</textarea>
+      <label class="l" for="f-k">Kondisi nasabah</label><textarea id="f-k" data-i="kondisi" maxlength="1000" placeholder="${s?.gagal ? 'Tulis alasannya. Contoh: BI checking tidak lancar' : 'Contoh: sudah dikirim simulasi, menunggu jawaban istri'}">${e(F.kondisi)}</textarea>
       <label class="l" for="f-r">Rencana tindak lanjut</label><textarea id="f-r" data-i="rencana" maxlength="1000" placeholder="Contoh: telepon lagi hari Jumat">${e(F.rencana)}</textarea></section>
       <div id="galat-form"></div><button class="tbl penuh" ${sibuk ? 'disabled' : ''}>${sibuk ? 'Menyimpan...' : 'Simpan update'}</button>`;
   }
@@ -297,7 +304,7 @@ function vStatusNasabah() {
 }
 
 function vDashboard() {
-  const R = D.ringkasan, papan = layar === 'billboard', admin = D.peran === 'admin';
+  const papan = layar === 'billboard', admin = D.peran === 'admin', R = admin ? { ...D.ringkasan, tindak: D.nasabah.filter(perluTindak).length } : D.ringkasan;
   const bar = (isi, klik, satuan = 'nasabah') => { const maks = Math.max(1, ...isi.map(b => b[2])); return isi.map(([k, t, v]) => { const dlm = `<span>${e(t)}</span><span><i style="width:${v / maks * 100}%${k === 'kosong' ? ';background:#8a9a92' : ''}"></i></span><b>${v}</b>`; return klik ? `<button class="bar" data-saring="${e(k)}" title="${e(t)}: ${v} ${satuan}">${dlm}</button>` : `<div class="bar diam" title="${e(t)}: ${v} ${satuan}">${dlm}</div>`; }).join(''); };
   const kotak = (t, v, ket, awas) => `<div class="kartu ${awas ? 'awas' : ''}"><span class="redup">${t}</span><strong>${v}</strong><span class="redup">${ket}</span></div>`;
   return `<div class="baris" style="justify-content:space-between;margin-bottom:12px"><span class="redup">Diperbarui otomatis tiap 30 detik. Terakhir ${terakhir.replace(':', '.')} WIB.</span>${papan ? '<button class="tbl dua-warna" data-ke="dashboard">Tutup billboard</button>' : '<button class="tbl dua-warna" data-ke="billboard">Buka billboard</button>'}</div>

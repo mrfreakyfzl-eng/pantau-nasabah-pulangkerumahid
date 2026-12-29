@@ -49,6 +49,7 @@ Salin URL yang berakhiran `/exec`.
 - Supaya cepat, skrip menyimpan salinan data maksimal 5 menit. Perubahan lewat web atau diketik di spreadsheet langsung membuang salinan itu; menghapus baris bisa baru terlihat setelah 5 menit.
 - Buka URL `/exec` di browser untuk melihat `versi` skrip yang aktif.
 - Setelah mengubah `Code.gs`: Terapkan > Kelola deployment > ikon pensil > Versi: **Versi baru** > Terapkan. Jangan membuat deployment baru: URL lama akan tetap menjalankan skrip lama.
+- Status staging ditambah atau diubah di tabel Kategori Status Staging, tanpa mengubah skrip. Nama yang memuat "tidak bisa", "tidak memenuhi", "gagal", atau "batal" dianggap berhenti: tanpa ceklis berkas dan tanpa pengingat tindak lanjut.
 
 ## Tes
 

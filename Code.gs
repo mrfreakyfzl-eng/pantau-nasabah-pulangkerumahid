@@ -11,7 +11,7 @@ var ZONA = 'Asia/Jakarta'; // semua jam di web memakai WIB
 
 var TAB = { riwayat: 'Riwayat Update', ceklis: 'Checklist Berkas', master: 'Master Berkas', faq: 'FAQ', marketing: 'Daftar Marketing' };
 var HARI_TANPA_KABAR = 14;
-var VERSI = 6; // terlihat saat URL /exec dibuka
+var VERSI = 7; // terlihat saat URL /exec dibuka
 var SIMPANAN_DETIK = 300; // salinan sementara supaya web cepat; dibuang tiap ada perubahan
 var FORMAT_WAKTU = 'dd/MM/yyyy HH:mm';
 
@@ -299,7 +299,7 @@ function ringkasan_(nasabah, riwayat, staging, master, sekarang) {
     total: nasabah.length,
     hariIni: hitung(function (n) { return n.update.slice(0, 10) === sekarang.slice(0, 10); }),
     approval: hitung(function (n) { return st(n).approval; }),
-    tindak: hitung(function (n) { return st(n).diam || (n.update && !st(n).approval && hari(sekarang) - hari(n.update) >= HARI_TANPA_KABAR); }),
+    tindak: hitung(function (n) { return st(n).diam || (n.update && !st(n).approval && !st(n).gagal && hari(sekarang) - hari(n.update) >= HARI_TANPA_KABAR); }),
     staging: staging.map(function (s) { return [s.kode, s.nama, hitung(function (n) { return n.status === s.kode; })]; })
       .concat([['kosong', 'Belum diisi', hitung(function (n) { return !n.status; })]]),
     berkas: { jumlah: proses.length, lengkap: proses.filter(function (n) { return wajib.every(function (m) { return n.berkas.indexOf(m.nama) >= 0; }); }).length,
@@ -492,7 +492,8 @@ function staging_(ss) {
   h.daftar.forEach(function (s, i) {
     s.diam = /respon/i.test(s.nama);
     if (mulai < 0 && /berkas/i.test(s.nama)) mulai = i;
-    s.berkas = mulai >= 0 && !s.diam; // tahap pemberkasan dan sesudahnya
+    s.gagal = /tidak (bisa|dapat|memungkinkan|memenuhi)|gagal|batal/i.test(s.nama); // berhenti: tidak ditagih berkas atau tindak lanjut
+    s.berkas = mulai >= 0 && !s.diam && !s.gagal; // tahap pemberkasan dan sesudahnya
     s.approval = /approv|disetujui/i.test(s.nama);
   });
   return h;

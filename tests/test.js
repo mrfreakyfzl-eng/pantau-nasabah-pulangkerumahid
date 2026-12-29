@@ -65,6 +65,12 @@ const y = buat(buat.contoh()); y.g.siapkan(); y.post({ aksi: 'data', kode: y.pro
 y.g.onEdit(); let yd = y.post({ aksi: 'data', kode: y.props.PIN_ADMIN }); assert.equal(yd.riwayat.length, 0); assert.equal(yd.ringkasan.aktivitas.length, 0);
 yd = y.post({ aksi: 'update', kode: y.props.KODE_TIM, sebagai: 'Ani', id: 'N0002', waktu: w, status: '2', kondisi: 'ok', rencana: '' }); assert(yd.ok, yd.pesan);
 assert.equal(Y.getLastRow(), 4); assert.equal(Y.c[2][5], 'Sudah simulasi'); assert.equal(Y.c[2][6], 'ok'); assert.equal(yd.riwayat[0].waktu, w); assert.equal(Y.c[1][5] || '', ''); assert.equal(Y.c[3][3], 'N0003');
+// kategori "tidak bisa dilanjutkan" yang disisipkan di atas Sudah pemberkasan
+const t = buat(buat.contoh()); t.g.siapkan(); const T = t.ss.getSheetByName('Isian Staging Marketing'), i4 = T.c.findIndex(r => r[0] === '4');
+T.c.splice(i4, 0, ['7', 'Tidak bisa dilanjutkan', 'alasan']); t.g.siapkan(); t.post({ aksi: 'data', kode: t.props.PIN_ADMIN });
+let td = t.post({ aksi: 'update', kode: t.props.PIN_ADMIN, id: 'N0001', marketing: 'Ani', waktu: '2026-01-01T08:00', status: '7', berkas: [] }); assert(td.ok, td.pesan);
+assert.equal(td.staging.length, 7); assert.equal(td.nasabah[0].status, '7'); assert.equal(td.ringkasan.tindak, 0); assert.equal(td.ringkasan.berkas.jumlah, 0);
+assert.deepEqual(td.staging.filter(s => s.berkas).map(s => s.kode), ['4', '5']);
 // zona waktu spreadsheet kosong: simpan dan baca tanggal tetap jalan
 const z = buat(buat.contoh(), null); z.g.siapkan(); const zk = z.props.KODE_TIM, zd = z.post({ aksi: 'data', kode: zk, sebagai: 'Ani' });
 assert(zd.ok, zd.pesan); const zw = zd.sekarang, zu = z.post({ aksi: 'update', kode: zk, sebagai: 'Ani', id: zd.nasabah[0].id, waktu: zw, status: '1', kondisi: 'x', berkas: [] });
