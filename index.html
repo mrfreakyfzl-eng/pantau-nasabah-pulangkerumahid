@@ -50,6 +50,7 @@ body.tamu header{display:none!important}
 #sapa h2{font-size:25px;font-weight:800;letter-spacing:-.03em;line-height:1.2;overflow-wrap:anywhere}
 #sapa p{font-size:15px;margin-top:6px;max-width:34ch;min-height:3em}
 #sapa p.ganti{animation:naik .45s both}
+#sapa.kecil{grid-template-columns:1fr}#sapa.kecil .kata{padding:12px 18px}#sapa.kecil h2{font-size:20px}#sapa.kecil p,#sapa.kecil .adegan{display:none}
 .adegan{background:none;border:0;padding:0;width:100%;cursor:pointer;display:block}
 .adegan svg{width:100%;height:auto}
 .adegan:active .rumah{transform:scale(.97)}
@@ -402,7 +403,8 @@ function ketuk(b) { // mengetuk rumah: pintu terbuka dan kalimatnya berganti
 }
 function gambarSapa() { // hanya digambar ulang saat orangnya berganti, supaya animasinya tidak terputus
   const s = $('#sapa'), nama = !D ? '' : D.peran === 'admin' ? 'Admin' : D.sebagai;
-  s.hidden = !D || !(layar === 'dashboard' || (layar === 'isi' && !F.id && !F.selesai));
+  s.hidden = !D || layar === 'billboard';
+  s.classList.toggle('kecil', layar === 'isi' && !!(F.id || F.selesai)); // saat mengisi formulir cukup sapaannya, supaya tidak perlu banyak menggulir
   if (nama && s.dataset.nama !== nama) { s.dataset.nama = nama; s.innerHTML = `<div class="kata"><h2>Halo, ${e(nama)}</h2><p>${MOTIVASI[motif]}</p></div><button class="adegan" data-a="ketuk" aria-label="Ketuk rumah untuk kalimat semangat lain">${ADEGAN}</button>`; }
 }
 const TUNGGU = '<div class="kartu tunggu"><svg viewBox="0 0 64 64" fill="none" stroke="#00938a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="garis" pathLength="100" d="M10 30L32 11l22 19v23H39V41a7 7 0 0 0-14 0v12H10V30"/><circle cx="32" cy="47" r="3" fill="#f2b93b" stroke="none"/></svg><p>Memuat data...</p></div>';

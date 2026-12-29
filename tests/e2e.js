@@ -33,7 +33,7 @@ const srv = http.createServer((q, r) => {
     // kategori baru cukup ditambah di tabel spreadsheet
     const T = b.ss.getSheetByName('Isian Staging Marketing'); T.c.splice(T.c.findIndex(r => r[0] === '4'), 0, ['7', 'Tidak bisa dilanjutkan', 'Tidak memenuhi syarat atau ada kondisi lain.']); b.g.onEdit();
     await p.click('#muat'); await p.waitForTimeout(400); await p.click('label:has-text("Uji Dua")'); await p.click('label:has-text("Tidak bisa dilanjutkan")');
-    assert.equal(await p.locator('#hitung').count(), 0); assert.match(await p.getAttribute('#f-k', 'placeholder'), /alasannya/); assert.equal(await p.locator('input[name=status]').last().getAttribute('value'), '7'); await foto('2-gagal');
+    assert.equal(await p.locator('#hitung').count(), 0); assert.match(await p.getAttribute('#f-k', 'placeholder'), /alasannya/); assert.equal(await p.locator('input[name=status]').last().getAttribute('value'), '7'); assert(await p.isVisible('text=Halo, Ani')); assert(!(await p.isVisible('#sapa .adegan'))); await foto('2-gagal');
     await p.click('text=Ganti nasabah');
     await p.click('nav >> text=Nasabah Saya'); assert.equal(await p.locator('details').count(), 2); await p.click('summary:has-text("Uji Satu")'); await p.waitForSelector('text=Takeover dari bank X'); await foto('3-nasabah');
     await p.click('nav >> text=Dashboard'); await bersih(); assert(!/Ani|Bayu/.test(await p.innerText('main'))); assert.match(await p.innerText('main'), /Belum tersambung/); assert.match(await p.innerText('main'), /1 dari 2 sudah diisi/); assert.match(await p.innerText('tbody tr:first-child'), /N0001\s+Sudah pemberkasan/);
@@ -47,6 +47,8 @@ const srv = http.createServer((q, r) => {
     await p.click('#muat'); await p.waitForSelector('text=Hari ini 10 DM diperbarui. Total 10 DM.'); await p.waitForSelector('[data-tip="Baru DM, tidak merespon kembali: 6 DM"]');
     assert.deepEqual(await p.evaluate(() => ['46385', '29/12/2026', '2026-12-29', 'Selasa, 29 Desember 2026', '1/1/2027', '?'].map(bacaTgl)), ['2026-12-29', '2026-12-29', '2026-12-29', '2026-12-29', '2027-01-01', '']); await p.waitForTimeout(500); await foto('4-dashboard');
     await p.click('nav >> text=FAQ'); assert.equal(await p.locator('h2:text-is("Rekap DM")').count(), 0); await p.type('#q-f', 'ppjb'); assert.equal(await p.locator('details').count(), 1);
+    for (const m of ['Isi Update', 'Nasabah Saya', 'Dashboard', 'FAQ']) { await p.click('nav >> text=' + m); assert.equal(await p.innerText('#sapa h2'), 'Halo, Ani'); }
+    await p.waitForTimeout(700); await foto('5-faq'); await p.click('nav >> text=Nasabah Saya'); await p.waitForTimeout(700); await foto('5-nasabah');
     // dibuka lagi: langsung tampil dari salinan, walaupun server lambat
     jeda = 1500; await p.goto('about:blank'); await p.goto(U + '/#isi'); await p.waitForSelector('label:has-text("Uji Satu")', { timeout: 700 }); await p.waitForTimeout(1700); jeda = 0;
     // kode pribadi dipasang belakangan: perangkat yang sudah masuk harus masuk ulang
