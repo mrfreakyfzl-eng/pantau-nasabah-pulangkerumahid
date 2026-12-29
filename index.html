@@ -124,7 +124,7 @@ async function panggil(aksi, isi = {}) {
 // Data terakhir disimpan di perangkat supaya web langsung tampil, lalu diperbarui di belakang.
 // Marketing: hanya nasabahnya sendiri. Admin: hilang saat tab ditutup. Terhapus saat Keluar.
 const gudang = () => D?.peran === 'admin' ? sessionStorage : localStorage;
-function pasang(r) { D = r; terakhir = wib().slice(11); try { hapusSalinan(); gudang().setItem('pn_data', JSON.stringify(r)); } catch {} }
+function pasang(r) { r.riwayat = r.riwayat.filter(x => x.status); r.ringkasan.aktivitas = r.ringkasan.aktivitas.filter(x => x.status); D = r; terakhir = wib().slice(11); try { hapusSalinan(); gudang().setItem('pn_data', JSON.stringify(r)); } catch {} }
 function hapusSalinan() { try { localStorage.removeItem('pn_data'); sessionStorage.removeItem('pn_data'); } catch {} }
 function pakaiSalinan() {
   try {
@@ -290,7 +290,7 @@ function vDm(bar, papan) {
 /* Status tiap nasabah dari tab Riwayat Update. Dashboard tanpa nama: yang tampil hanya ID. */
 function vStatusNasabah() {
   const baru = {}; D.riwayat.forEach(x => { if (!baru[x.id] || x.waktu > baru[x.id].waktu) baru[x.id] = x; });
-  const isi = D.nasabah.map(n => ({ id: n.id, status: baru[n.id]?.status || (n.status ? namaStatus(n) : ''), waktu: baru[n.id]?.waktu || n.update }))
+  const isi = D.nasabah.map(n => ({ id: n.id, status: baru[n.id]?.status || (n.status ? namaStatus(n) : ''), waktu: baru[n.id]?.waktu || (n.status ? n.update : '') }))
     .sort((a, b) => b.waktu.localeCompare(a.waktu) || a.id.localeCompare(b.id));
   return `<section class="kartu lebar"><h2>${D.peran === 'admin' ? 'Status tiap nasabah' : 'Status nasabah Anda'}</h2><p class="redup">${isi.filter(x => x.status).length} dari ${isi.length} sudah diisi.</p>
   <div class="geser"><table><thead><tr><th>ID</th><th>Status</th><th>Update terakhir</th><th></th></tr></thead><tbody>${isi.map(x => `<tr><td>${e(x.id)}</td><td>${e(x.status || 'Belum diisi')}</td><td>${x.waktu ? tgl(x.waktu) : '-'}</td><td><button class="tbl dua-warna" data-isi="${e(x.id)}">${x.status ? 'Update' : 'Isi'}</button></td></tr>`).join('')}</tbody></table></div></section>`;

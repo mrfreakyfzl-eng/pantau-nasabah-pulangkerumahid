@@ -17,9 +17,10 @@ const w = wib(-5);
 d = post({ aksi: 'update', kode: admin, id: 'N0001', marketing: 'Ani', waktu: w, status: '4', berkas: ['KK terbaru', 'Sertifikat SHM'], kondisi: '=HYPERLINK("x")', rencana: 'telepon' });
 assert(d.ok, d.pesan); assert.deepEqual([d.nasabah[0].status, d.nasabah[0].update, d.nasabah[0].berkas.length, d.riwayat[0].waktu], ['4', w, 2, w]);
 assert.equal(M.c[13][3], 'Sudah pemberkasan'); assert.equal(ss.getSheetByName('Checklist Berkas').c[1][3], '2 dari 12');
-// isian mundur masuk riwayat saja; kotak kosong tidak menghapus
+// isian berikutnya mengganti baris yang sama, termasuk tanggalnya; kotak kosong tidak menghapus
+const Rw = ss.getSheetByName('Riwayat Update'); assert.equal(Rw.getLastRow(), 2);
 d = post({ aksi: 'update', kode: admin, id: 'N0001', marketing: 'Ani', waktu: '2026-01-01T08:00', status: '1' });
-assert(d.ok); assert.equal(d.nasabah[0].status, '4'); assert.equal(d.riwayat.length, 2);
+assert(d.ok); assert.equal(d.nasabah[0].status, '1'); assert.equal(d.nasabah[0].update, '2026-01-01T08:00'); assert.equal(d.riwayat.length, 1); assert.equal(Rw.getLastRow(), 2); assert.equal(d.riwayat[0].waktu, '2026-01-01T08:00'); assert.equal(d.riwayat[0].rencana, 'telepon');
 d = post({ aksi: 'update', kode: admin, id: 'N0001', marketing: 'Ani', waktu: wib(), status: '5', berkas: [] });
 assert.equal(d.nasabah[0].rencana, 'telepon'); assert.equal(d.nasabah[0].berkas.length, 0); assert.equal(ss.getSheetByName('Checklist Berkas').getLastRow(), 2);
 // penolakan
@@ -58,6 +59,12 @@ assert.equal(post({ aksi: 'data', kode: pin, sebagai: 'Ani' }).nasabah.length, 3
 assert(!JSON.stringify(post({ aksi: 'nama' })).includes(pin));
 for (let i = 0; i < 12; i++) post({ aksi: 'data', kode: 'tebak' + i, sebagai: 'Ani' }); // terkunci setelah 10 kali salah
 assert.match(post({ aksi: 'data', kode: pin, sebagai: 'Ani' }).pesan, /Terlalu banyak/); assert(post({ aksi: 'data', kode: admin }).ok);
+// tab riwayat yang sudah berisi daftar nasabah dengan kolom status kosong
+const y = buat(buat.contoh()); y.g.siapkan(); y.post({ aksi: 'data', kode: y.props.PIN_ADMIN }); const Y = y.ss.getSheetByName('Riwayat Update');
+[['Ani', 'N0001', 'Uji Satu'], ['Ani', 'N0002', 'Uji Dua'], ['Bayu', 'N0003', 'Uji Tiga']].forEach(([m, id, n]) => Y.appendRow([new Date(), new Date(), m, id, n]));
+y.g.onEdit(); let yd = y.post({ aksi: 'data', kode: y.props.PIN_ADMIN }); assert.equal(yd.riwayat.length, 0); assert.equal(yd.ringkasan.aktivitas.length, 0);
+yd = y.post({ aksi: 'update', kode: y.props.KODE_TIM, sebagai: 'Ani', id: 'N0002', waktu: w, status: '2', kondisi: 'ok', rencana: '' }); assert(yd.ok, yd.pesan);
+assert.equal(Y.getLastRow(), 4); assert.equal(Y.c[2][5], 'Sudah simulasi'); assert.equal(Y.c[2][6], 'ok'); assert.equal(yd.riwayat[0].waktu, w); assert.equal(Y.c[1][5] || '', ''); assert.equal(Y.c[3][3], 'N0003');
 // zona waktu spreadsheet kosong: simpan dan baca tanggal tetap jalan
 const z = buat(buat.contoh(), null); z.g.siapkan(); const zk = z.props.KODE_TIM, zd = z.post({ aksi: 'data', kode: zk, sebagai: 'Ani' });
 assert(zd.ok, zd.pesan); const zw = zd.sekarang, zu = z.post({ aksi: 'update', kode: zk, sebagai: 'Ani', id: zd.nasabah[0].id, waktu: zw, status: '1', kondisi: 'x', berkas: [] });

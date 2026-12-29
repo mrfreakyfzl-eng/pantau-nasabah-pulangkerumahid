@@ -45,7 +45,7 @@ Salin URL yang berakhiran `/exec`.
 - Daftar nama marketing tampil di layar masuk tanpa kode. Data lain tidak.
 - 10 kali salah kode untuk satu nama akan mengunci nama itu 15 menit.
 - Jika ada yang keluar dari tim, ganti PIN-nya dan kode tim.
-- Update dengan tanggal mundur masuk ke riwayat, tetapi tidak menimpa status yang lebih baru.
+- Tab `Riwayat Update` berisi satu baris per nasabah. Isian marketing mengganti baris itu, termasuk tanggalnya, jadi isian sebelumnya tidak tersimpan. Baris baru hanya dibuat untuk nasabah yang belum ada di sana.
 - Supaya cepat, skrip menyimpan salinan data maksimal 5 menit. Perubahan lewat web atau diketik di spreadsheet langsung membuang salinan itu; menghapus baris bisa baru terlihat setelah 5 menit.
 - Buka URL `/exec` di browser untuk melihat `versi` skrip yang aktif.
 - Setelah mengubah `Code.gs`: Terapkan > Kelola deployment > ikon pensil > Versi: **Versi baru** > Terapkan. Jangan membuat deployment baru: URL lama akan tetap menjalankan skrip lama.

@@ -11,7 +11,7 @@ var ZONA = 'Asia/Jakarta'; // semua jam di web memakai WIB
 
 var TAB = { riwayat: 'Riwayat Update', ceklis: 'Checklist Berkas', master: 'Master Berkas', faq: 'FAQ', marketing: 'Daftar Marketing' };
 var HARI_TANPA_KABAR = 14;
-var VERSI = 5; // terlihat saat URL /exec dibuka
+var VERSI = 6; // terlihat saat URL /exec dibuka
 var SIMPANAN_DETIK = 300; // salinan sementara supaya web cepat; dibuang tiap ada perubahan
 var FORMAT_WAKTU = 'dd/MM/yyyy HH:mm';
 
@@ -326,18 +326,20 @@ function simpanUpdate_(ss, q) {
   var lengkap = '';
   if (s.berkas && Array.isArray(q.berkas)) lengkap = simpanCeklis_(ss, b, q.berkas, waktu);
 
-  // Isian tanggal mundur tetap tercatat di riwayat, tetapi tidak menimpa status yang lebih baru
-  var lama = b.nilai[u.kol.update];
-  if (!(lama instanceof Date) || waktu.getTime() >= Math.floor(lama.getTime() / 60000) * 60000) {
-    u.sheet.getRange(b.baris, u.kol.status + 1).setValue(tulisStatus_(s, gayaStatus_(u)));
-    u.sheet.getRange(b.baris, u.kol.update + 1).setValue(waktu).setNumberFormat(FORMAT_WAKTU);
-    // Kotak yang dikosongkan tidak menghapus isi sebelumnya
-    if (kondisi) u.sheet.getRange(b.baris, u.kol.kondisi + 1).setValue(aman_(kondisi));
-    if (rencana) u.sheet.getRange(b.baris, u.kol.rencana + 1).setValue(aman_(rencana));
-  }
-  var r = ss.getSheetByName(TAB.riwayat);
-  r.appendRow([waktu, dicatat, aman_(b.marketing), b.id, aman_(b.nama), s.nama, aman_(kondisi), aman_(rencana), lengkap]);
-  r.getRange(r.getLastRow(), 1, 1, 2).setNumberFormat(FORMAT_WAKTU);
+  // Isian terakhir dari marketing selalu dipakai. Kotak yang dikosongkan tidak menghapus isi sebelumnya.
+  u.sheet.getRange(b.baris, u.kol.status + 1).setValue(tulisStatus_(s, gayaStatus_(u)));
+  u.sheet.getRange(b.baris, u.kol.update + 1).setValue(waktu).setNumberFormat(FORMAT_WAKTU);
+  if (kondisi) u.sheet.getRange(b.baris, u.kol.kondisi + 1).setValue(aman_(kondisi));
+  if (rencana) u.sheet.getRange(b.baris, u.kol.rencana + 1).setValue(aman_(rencana));
+
+  // Tab Riwayat Update: satu baris per nasabah, diisi di baris yang sudah ada. Baris baru hanya untuk ID yang belum tercatat.
+  var r = ss.getSheetByName(TAB.riwayat), n = r.getLastRow() - 1;
+  var ada = n < 1 ? -1 : r.getRange(2, 4, n, 1).getDisplayValues().findIndex(function (x) { return x[0].trim() === b.id; });
+  var baris = ada < 0 ? r.getLastRow() + 1 : ada + 2;
+  if (baris > r.getMaxRows()) r.insertRowAfter(r.getMaxRows());
+  var lama = r.getRange(baris, 7, 1, 3).getDisplayValues()[0];
+  r.getRange(baris, 1, 1, 9).setValues([[waktu, dicatat, aman_(b.marketing), b.id, aman_(b.nama), s.nama, aman_(kondisi || lama[0]), aman_(rencana || lama[1]), lengkap || lama[2]]]);
+  r.getRange(baris, 1, 1, 2).setNumberFormat(FORMAT_WAKTU);
 }
 
 function simpanCeklis_(ss, b, dipilih, waktu) {
@@ -537,10 +539,10 @@ function daftarPin_(ss) {
 function riwayat_(ss, tz) {
   var sh = ss.getSheetByName(TAB.riwayat);
   if (!sh || sh.getLastRow() < 2) return [];
-  var n = Math.min(500, sh.getLastRow() - 1);
-  return sh.getRange(sh.getLastRow() - n + 1, 1, n, 9).getValues().map(function (r) {
-    return { waktu: waktuTeks_(r[0], tz), marketing: String(r[2]), id: String(r[3]), nama: String(r[4]), status: String(r[5]), kondisi: String(r[6]), rencana: String(r[7]) };
-  }).reverse();
+  return sh.getRange(2, 1, sh.getLastRow() - 1, 9).getValues().map(function (r) {
+    return { waktu: waktuTeks_(r[0], tz), marketing: String(r[2]), id: String(r[3]).trim(), nama: String(r[4]), status: String(r[5]).trim(), kondisi: String(r[6]), rencana: String(r[7]) };
+  }).filter(function (x) { return x.status; }) // baris yang belum diisi marketing tidak dihitung sebagai update
+    .sort(function (a, b) { return a.waktu < b.waktu ? 1 : a.waktu > b.waktu ? -1 : 0; }).slice(0, 500);
 }
 function tabel_(ss, nama, lebar) {
   var sh = ss.getSheetByName(nama);
