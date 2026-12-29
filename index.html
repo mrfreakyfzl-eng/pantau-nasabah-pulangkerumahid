@@ -175,9 +175,9 @@ ul.daftar li{padding:9px 0;border-top:1px solid var(--garis);overflow-wrap:anywh
 @keyframes napas{50%{transform:scale(1.07)}}
 @keyframes goyang{50%{transform:rotate(3deg)}}
 @keyframes asap{0%{opacity:0;transform:translateY(6px) scale(.5)}30%{opacity:.85}100%{opacity:0;transform:translateY(-30px) scale(1.3)}}
-@keyframes pulang{0%{transform:translateX(-90px)}38%,100%{transform:translateX(232px)}}
-@keyframes roda{to{transform:rotate(1turn)}}
-@keyframes nyala{0%,34%{fill:#bfe6e2}42%,100%{fill:#f2b93b}}
+@keyframes dadah{0%,60%,100%{transform:rotate(0)}10%,30%,50%{transform:rotate(var(--ayun))}20%,40%{transform:rotate(calc(var(--ayun)*-.55))}}
+@keyframes ayun{50%{transform:translateY(-2px)}}
+@keyframes nyala{0%,100%{fill:#f2b93b}50%{fill:#fbe2a4}}
 @keyframes detak{0%,100%{transform:scale(1)}50%{transform:scale(1.35)}}
 @keyframes iris{from{stroke-dasharray:0 100}}
 .baru .kartu,.baru .peran button{animation:naik .5s both cubic-bezier(.2,.8,.2,1)}
@@ -190,9 +190,9 @@ ul.daftar li{padding:9px 0;border-top:1px solid var(--garis);overflow-wrap:anywh
 .surya{transform-origin:center;animation:napas 5s ease-in-out infinite}
 .pohon{transform-origin:bottom;animation:goyang 5s ease-in-out infinite}.pohon.b{animation-delay:-2s}
 .asap{transform-origin:center;animation:asap 4s ease-out infinite}.asap.b{animation-delay:-1.4s}.asap.c{animation-delay:-2.7s}
-.motor{animation:pulang 11s cubic-bezier(.3,.1,.2,1) infinite}
-.velg{transform-origin:center;animation:roda 1s linear infinite}
-.lampu{animation:nyala 11s infinite}
+.tangan{animation:dadah 3.2s ease-in-out infinite}.tangan.kiri{--ayun:-20deg;transform-origin:100% 100%}.tangan.kanan{--ayun:20deg;transform-origin:0 100%;animation-delay:.35s}
+.orang{animation:ayun 3.2s ease-in-out infinite}.orang.b{animation-delay:.35s}
+.lampu{animation:nyala 4s ease-in-out infinite}
 .rumah{transform-origin:bottom;transition:transform .2s}
 .daun-pintu{transform-origin:left;transition:transform .5s cubic-bezier(.2,.8,.2,1)}
 .buka .daun-pintu{transform:scaleX(.18)}
@@ -235,7 +235,7 @@ body.papan .bar,body.papan .donat li{font-size:18px}
 body.papan .kolom button{font-size:18px}body.papan .sumbu span{font-size:15px}
 @media(max-width:480px){th,td{padding:9px 5px;font-size:14px}th{font-size:12px}td .tbl{padding:7px 10px}}
 @media(max-width:360px){.dua{grid-template-columns:1fr}.merek h1{font-size:15px}}
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.motor{transform:translateX(232px)}.lampu{fill:#f2b93b}.serpih{display:none}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}.serpih{display:none}}
 </style>
 </head>
 <body class="tamu">
@@ -366,14 +366,22 @@ const ADEGAN = `<svg viewBox="0 0 480 230" aria-hidden="true">
   <circle class="surya" cx="92" cy="62" r="27" fill="#f2b93b"/>
   <g class="awan1" fill="#fff"><path d="M20 62a13 13 0 0 1 24-6 11 11 0 0 1 18 8 9 9 0 0 1-2 17H22a10 10 0 0 1-2-19z"/></g><g class="awan2" fill="#fff" opacity=".85"><path d="M20 32a10 10 0 0 1 19-4 9 9 0 0 1 14 6 7 7 0 0 1-2 13H21a8 8 0 0 1-1-15z"/></g>
   <path d="M0 176q70-52 150-24t150-14 180 22v70H0z" fill="#a9ded8"/><path d="M0 196q120-34 240-14t240-8v56H0z" fill="#6cc4bb"/>
-  <g transform="translate(262 158)"><g class="pohon"><path d="M0 44V14" stroke="#0b4f4c" stroke-width="5" stroke-linecap="round"/><circle cx="0" cy="4" r="17" fill="#00938a"/><circle cx="-8" cy="13" r="10" fill="#19b3a9"/></g></g>
+  <g transform="translate(286 160)"><g class="pohon"><path d="M0 44V14" stroke="#0b4f4c" stroke-width="5" stroke-linecap="round"/><circle cx="0" cy="4" r="17" fill="#00938a"/><circle cx="-8" cy="13" r="10" fill="#19b3a9"/></g></g>
   <g transform="translate(446 148)"><g class="pohon b"><path d="M0 54V18" stroke="#0b4f4c" stroke-width="5" stroke-linecap="round"/><circle cx="0" cy="4" r="21" fill="#00786f"/><circle cx="9" cy="14" r="12" fill="#19b3a9"/></g></g>
   <g fill="#fff"><circle class="asap" cx="382" cy="78" r="6"/><circle class="asap b" cx="386" cy="74" r="8"/><circle class="asap c" cx="380" cy="72" r="7"/></g>
   <path d="M374 88h16v30h-16z" fill="#0b4f4c"/><g transform="translate(306 102)">${RUMAH}</g>
-  <path d="M0 202h480v28H0z" fill="#0b4f4c"/><path d="M0 216h480" stroke="#f2b93b" stroke-width="2.5" stroke-dasharray="16 14"/>
-  <g class="motor"><g transform="translate(14 158)"><path d="M10 36h22l10-17h7" fill="none" stroke="#f2b93b" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M4 25h20v6H4z" fill="#0b4f4c"/><rect x="-6" y="8" width="17" height="16" rx="3" fill="#fff"/><path d="M-1 17l3.5-3.5L6 17v4h-7z" fill="#00938a"/>
-    <path d="M18 25l3-15 13 8M21 26l12 1 1 9" fill="none" stroke="#12302f" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="23" cy="0" r="8" fill="#f2b93b"/><path d="M23 2h9" stroke="#12302f" stroke-width="3"/>
-    <g fill="none" stroke="#12302f" stroke-width="4"><g class="velg"><circle cx="7" cy="42" r="8" fill="#fff"/><path d="M7 36v12" stroke-width="2"/></g><g class="velg"><circle cx="48" cy="42" r="8" fill="#fff"/><path d="M48 36v12" stroke-width="2"/></g></g></g></g>
+  <path d="M0 200q240-12 480 0v30H0z" fill="#19b3a9"/><path d="M340 200h32l22 30h-84z" fill="#fbe2a4"/>
+  <g fill="#fff"><path d="M8 192h118v5H8zM8 206h118v5H8z"/><path d="M14 186l5-6 5 6v32H14zM38 186l5-6 5 6v32H38zM62 186l5-6 5 6v32H62zM86 186l5-6 5 6v32H86zM110 186l5-6 5 6v32h-10z"/></g>
+  <g stroke="#0b4f4c" stroke-width="2"><path d="M146 222v-10M282 224v-9M424 222v-10"/></g><g fill="#f2b93b"><circle cx="146" cy="210" r="4"/><circle cx="282" cy="213" r="4"/><circle cx="424" cy="210" r="4"/></g>
+  <g transform="translate(186 220) scale(1.12)"><g class="orang"><ellipse cy="0" rx="17" ry="3" fill="#0b4f4c" opacity=".25"/>
+    <g class="tangan kiri"><path d="M-12-46L-27-70" stroke="#fff" stroke-width="8" stroke-linecap="round"/><circle cx="-29" cy="-74" r="4.8" fill="#e3a77c"/></g>
+    <path d="M-9-24H9V-2H1.500V-18h-3V-2H-9z" fill="#12302f"/><path d="M-10-3h9v3h-9zM1-3h9v3H1z" fill="#0b4f4c"/>
+    <path d="M-13-46q0-7 7-7H6q7 0 7 7v28h-26z" fill="#fff"/><path d="M0-53v22" stroke="#c9971c" stroke-width="2.5"/><path d="M-13-20h26" stroke="#c9971c" stroke-width="2"/><path d="M12-46l4 20" stroke="#fff" stroke-width="7" stroke-linecap="round"/><circle cx="17" cy="-22" r="4" fill="#e3a77c"/>
+    <path d="M-3-58h6v6h-6z" fill="#d3966c"/><circle cy="-66" r="10.5" fill="#e3a77c"/><path d="M-10.5-69v-8q10.5-5 21 0v8q-10.5-3-21 0z" fill="#12302f"/><circle cx="-4" cy="-67" r="1.3" fill="#12302f"/><circle cx="4" cy="-67" r="1.3" fill="#12302f"/><path d="M-3.5-62.5q3.5 3.5 7 0" fill="none" stroke="#a63a0a" stroke-width="1.5" stroke-linecap="round"/><circle cx="-6.5" cy="-63.5" r="1.8" fill="#f0957a" opacity=".6"/><circle cx="6.5" cy="-63.5" r="1.8" fill="#f0957a" opacity=".6"/></g></g>
+  <g transform="translate(232 220) scale(1.06)"><g class="orang b"><ellipse cy="0" rx="19" ry="3" fill="#0b4f4c" opacity=".25"/>
+    <g class="tangan kanan"><path d="M11-44L26-67" stroke="#0b4f4c" stroke-width="8" stroke-linecap="round"/><circle cx="28" cy="-71" r="4.6" fill="#edb98f"/></g>
+    <path d="M-9-50H9L17-1q-17 4-34 0z" fill="#0b4f4c"/><path d="M-16-7q16 4 32 0" fill="none" stroke="#f2b93b" stroke-width="2"/><path d="M-10-45l-6 19" stroke="#0b4f4c" stroke-width="7" stroke-linecap="round"/><circle cx="-17" cy="-22" r="4" fill="#edb98f"/>
+    <path d="M0-80c9 0 13 6 13 14 0 7 3 12 4 20q-17 12-34 0c1-8 4-13 4-20 0-8 4-14 13-14z" fill="#f2b93b"/><ellipse cy="-66" rx="8.5" ry="9.5" fill="#edb98f"/><path d="M-9-55q9 7 18 0" fill="none" stroke="#c9971c" stroke-width="1.5" stroke-linecap="round"/><circle cx="-4" cy="-67" r="1.3" fill="#12302f"/><circle cx="4" cy="-67" r="1.3" fill="#12302f"/><path d="M-3.5-62.5q3.5 3.5 7 0" fill="none" stroke="#a63a0a" stroke-width="1.5" stroke-linecap="round"/><circle cx="-6.5" cy="-63.5" r="1.8" fill="#f0957a" opacity=".6"/><circle cx="6.5" cy="-63.5" r="1.8" fill="#f0957a" opacity=".6"/></g></g>
 </svg>`;
 const MOTIVASI = [
   'Satu follow up hari ini, satu keluarga lebih dekat ke rumahnya.',
