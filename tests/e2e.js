@@ -44,6 +44,9 @@ const srv = http.createServer((q, r) => {
     await p.click('text=Ganti nasabah');
     await p.click('nav >> text=Nasabah Saya'); assert.equal(await p.locator('details').count(), 2); await p.click('summary:has-text("Uji Satu")'); await p.waitForSelector('text=Takeover dari bank X'); await foto('3-nasabah');
     await p.click('nav >> text=Dashboard'); await bersih(); assert(!/Ani|Bayu/.test(await p.innerText('main'))); assert.match(await p.innerText('main'), /Belum tersambung/); assert.match(await p.innerText('main'), /1 dari 2 sudah diisi/); assert.match(await p.innerText('.capai'), /2 dari 2 nasabah diupdate|1 dari 2 nasabah diupdate/); assert.match(await p.innerText('tbody tr:first-child'), /N0001\s+Sudah pemberkasan/);
+    // nomor marketing: hanya nomor sendiri yang tampil
+    assert.equal(await p.textContent('#sapa .nomor'), ''); b.ss.getSheetByName('FAQ').appendRow(['Nomor Marketing', 'data', 'Bayu: +62 800-0000-0002; Ani: +62 800-0000-0001; Ani Lain: +62 800-0000-0003']); b.g.onEdit();
+    await p.click('#muat'); await p.waitForSelector('#sapa .nomor:text-is("+62 800-0000-0001")'); assert(!/0000-000[23]/.test(await p.innerText('body')));
     // baris hasil rumus rekap DM di tab FAQ
     const kini = (await p.evaluate(() => D.sekarang)).slice(0, 10).split('-').reverse().join('/');
     b.ss.getSheetByName('FAQ').appendRow(['Rekap DM', 'data', `${kini}|1 - Pesan Awal|3#${kini}|2 - Konsultasi|2#18/12/2026|1 - Pesan Awal|4#||1`]); b.g.onEdit();
@@ -53,9 +56,9 @@ const srv = http.createServer((q, r) => {
     b.ss.getSheetByName('FAQ').appendRow(['Rekap DM', 'terakhir diperbarui', `${kini}|1 - Baru DM, tidak merespon kembali|6#${kini}|2 - Sudah konsultasi|4`]); b.g.onEdit();
     await p.click('#muat'); await p.waitForSelector('text=Hari ini 10 DM diperbarui. Total 10 DM.'); await p.waitForSelector('[data-tip="Baru DM, tidak merespon kembali: 6 DM"]');
     assert.deepEqual(await p.evaluate(() => ['46385', '29/12/2026', '2026-12-29', 'Selasa, 29 Desember 2026', '1/1/2027', '?'].map(bacaTgl)), ['2026-12-29', '2026-12-29', '2026-12-29', '2026-12-29', '2027-01-01', '']); await p.waitForTimeout(500); await foto('4-dashboard');
-    await p.click('nav >> text=FAQ'); assert.equal(await p.locator('h2:text-is("Rekap DM")').count(), 0); await p.click('summary:has-text("Mau pikir-pikir dulu")');  await p.waitForTimeout(400); await foto('5-keberatan'); await p.type('#q-f', 'ppjb'); assert.equal(await p.locator('details').count(), 1);
+    await p.click('nav >> text=FAQ'); assert.equal(await p.locator('h2:text-is("Rekap DM"), h2:text-is("Nomor Marketing")').count(), 0); assert(!/0000-000[23]/.test(await p.innerText('main'))); await p.click('summary:has-text("Mau pikir-pikir dulu")');  await p.waitForTimeout(400); await foto('5-keberatan'); await p.type('#q-f', 'ppjb'); assert.equal(await p.locator('details').count(), 1);
     for (const m of ['Isi Update', 'Nasabah Saya', 'Dashboard', 'FAQ']) { await p.click('nav >> text=' + m); assert.equal(await p.innerText('#sapa h2'), 'Halo, Ani'); }
-    await p.waitForTimeout(700); await foto('5-faq'); await p.click('nav >> text=Nasabah Saya'); await p.waitForTimeout(700); await foto('5-nasabah');
+    await p.waitForTimeout(700); await foto('5-faq'); await p.click('nav >> text=Nasabah Saya'); await p.waitForTimeout(700); await foto('5-nasabah'); await p.click('text=Uji Dua'); await p.click('details[open] >> text=Isi update'); await p.waitForTimeout(500); await foto('5-kecil');
     // dibuka lagi: langsung tampil dari salinan, walaupun server lambat
     jeda = 1500; await p.goto('about:blank'); await p.goto(U + '/#isi'); await p.waitForSelector('label:has-text("Uji Satu")', { timeout: 700 }); await p.waitForTimeout(1700); jeda = 0;
     // kode pribadi dipasang belakangan: perangkat yang sudah masuk harus masuk ulang
@@ -68,7 +71,7 @@ const srv = http.createServer((q, r) => {
     await p.fill('#a-0', 'Bayu'); await p.fill('#a-1', 'Uji Baru'); await p.fill('#a-2', '+62 812-0000-0009'); await foto('6-admin');
     await p.click('form button'); await p.waitForSelector('text=Data nasabah tersimpan');
     await p.click('nav >> text=Dashboard'); await bersih(); await p.click('button.bar:has-text("Belum diisi")'); assert.equal(await p.locator('details').count(), 3);
-    await p.click('nav >> text=Isi Update'); assert.equal(await p.locator('#tugas').count(), 0); await p.selectOption('#f-m', 'Bayu'); await p.waitForSelector('text=Uji Baru');
+    await p.click('nav >> text=Isi Update'); assert.equal(await p.locator('#tugas').count(), 0); assert.equal(await p.textContent('#sapa .nomor'), ''); await p.selectOption('#f-m', 'Bayu'); await p.waitForSelector('text=Uji Baru');
     const d = await (await br.newContext({ viewport: { width: 1600, height: 900 } })).newPage(); d.on('pageerror', x => err.push(x.message)); d.setDefaultTimeout(5000);
     await d.goto(U + '/'); await d.waitForTimeout(900); await foto('7-pc-masuk', d); await masukTim(d, 'Ani', pin); await d.waitForTimeout(900); await foto('7-pc-isi', d); await d.click('nav >> text=Dashboard'); await d.waitForTimeout(1300); await foto('7-pc', d); await d.locator('.donat li[data-i="0"]').scrollIntoViewIfNeeded(); await d.waitForTimeout(200); await d.hover('.donat li[data-i="0"]'); await d.waitForSelector('#tip.ada:has-text("6 DM")'); assert.equal(await d.locator('.donat.ada circle.sorot').count(), 1); await d.click('text=Buka billboard'); assert.equal(await d.locator('.capai').count(), 0); assert(!/Ani/.test(await d.innerText('body'))); await bersih(d); await d.waitForTimeout(1300); await foto('8-billboard', d);
     assert.deepEqual(err, []); console.log('Semua tes browser lulus');

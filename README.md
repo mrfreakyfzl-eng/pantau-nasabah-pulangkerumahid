@@ -44,6 +44,7 @@ Salin URL yang berakhiran `/exec`.
 - Rekap DM di dashboard berasal dari satu rumus di tab `FAQ` (kategori `Rekap DM`) yang merangkum tab `Rekap DM Harian`. Rumusnya disalin dari dashboard admin. Jangan hapus baris itu.
 - **Tugas hari ini** (menu Isi Update) memuat nasabah yang lama tanpa kabar, berkasnya kurang, atau statusnya kosong. Nasabah yang sudah diupdate hari ini, sudah approval, atau berhenti tidak ditagih.
 - Contoh pesan WhatsApp ada di `PESAN` dan jawaban keberatan ada di `KEBERATAN`, keduanya di `index.html`. Jawaban keberatan bisa diganti lewat tab `FAQ`: tulis pertanyaan yang sama persis.
+- Nomor telepon marketing dibaca dari satu baris di tab `FAQ`: kategori `Nomor Marketing`, pertanyaan `data`, jawaban `Nama: nomor; Nama: nomor`. Web hanya menampilkan nomor milik yang masuk. Jangan menulis nomor di repo ini karena repo publik.
 - Rekap per marketing ada di menu Admin.
 - Daftar nama marketing tampil di layar masuk tanpa kode. Data lain tidak.
 - 10 kali salah kode untuk satu nama akan mengunci nama itu 15 menit.

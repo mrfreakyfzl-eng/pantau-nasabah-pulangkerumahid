@@ -116,6 +116,7 @@ body.depan .badan{padding:0;max-width:none;margin:0}
 .gerbang .kartu{margin:0;border-color:#ffffffb3;background:linear-gradient(150deg,#ffffffe0,#e4f5f3a8 60%,#fdf3dab8);-webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px);box-shadow:0 14px 40px #0b4f4c26}
 .gerbang .peran button{background:#ffffffa6;border-color:#fff}
 .gerbang .peran button:hover{background:#ffffffe6;border-color:var(--tosca)}
+#sapa .nomor{font-size:15px;font-weight:600;color:var(--hijau);margin-top:2px;font-variant-numeric:tabular-nums}#sapa .nomor:empty{display:none}
 #sapa .waktu{font-size:14px;margin-top:8px;color:var(--tua)}
 .peran{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
 .peran button{background:#fff;border:1.5px solid var(--garis);border-radius:16px;padding:18px 10px;font-weight:700;font-size:17px;cursor:pointer;display:grid;justify-items:center;gap:10px;transition:transform .25s cubic-bezier(.2,.8,.2,1),border-color .2s,background .2s}
@@ -451,11 +452,19 @@ function ketuk(b) { // mengetuk rumah: pintu terbuka dan kalimatnya berganti
   const p = $('#sapa p'); if (!p) return;
   p.textContent = MOTIVASI[motif]; p.classList.remove('ganti'); void p.offsetWidth; p.classList.add('ganti');
 }
+// Nomor marketing: satu baris di tab FAQ, kategori "Nomor Marketing", isi "Nama: nomor; Nama: nomor". Tidak ditulis di sini karena repo ini publik.
+const barisNomor = f => f.kategori.toLowerCase() === 'nomor marketing';
+function nomorSaya() {
+  if (D?.peran !== 'tim') return '';
+  const cocok = D.faq.filter(barisNomor).flatMap(f => f.jawab.split(/[;\n]/)).map(x => x.split(':')).find(x => x.length === 2 && sama(x[0], D.sebagai));
+  return cocok ? cocok[1].trim() : '';
+}
 function gambarSapa() { // hanya digambar ulang saat orangnya berganti, supaya animasinya tidak terputus
   const s = $('#sapa'), nama = !D ? '' : D.peran === 'admin' ? 'Admin' : D.sebagai;
   s.hidden = !D || layar === 'billboard';
   s.classList.toggle('kecil', layar === 'isi' && !!(F.id || F.selesai)); // saat mengisi formulir cukup sapaannya, supaya tidak perlu banyak menggulir
-  if (nama && s.dataset.nama !== nama) { s.dataset.nama = nama; s.innerHTML = `<div class="kata"><h2>Halo, ${e(nama)}</h2><p>${MOTIVASI[motif]}</p>${WAKTU}</div><button class="adegan" data-a="ketuk" aria-label="Ketuk rumah untuk kalimat semangat lain">${ADEGAN}</button>`; }
+  if (nama && s.dataset.nama !== nama) { s.dataset.nama = nama; s.innerHTML = `<div class="kata"><div><h2>Halo, ${e(nama)}</h2><div class="nomor"></div></div><p>${MOTIVASI[motif]}</p>${WAKTU}</div><button class="adegan" data-a="ketuk" aria-label="Ketuk rumah untuk kalimat semangat lain">${ADEGAN}</button>`; }
+  if (nama) $('#sapa .nomor').textContent = nomorSaya();
 }
 const TUNGGU = '<div class="kartu tunggu"><svg viewBox="0 0 64 64" fill="none" stroke="#00938a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="garis" pathLength="100" d="M10 30L32 11l22 19v23H39V41a7 7 0 0 0-14 0v12H10V30"/><circle cx="32" cy="47" r="3" fill="#f2b93b" stroke="none"/></svg><p>Memuat data...</p></div>';
 const serpihan = () => Array.from({ length: 26 }, (_, i) => `<span class="serpih" style="left:${(i * 37) % 100}%;background:${['#f2b93b', '#00938a', '#19b3a9', '#fbe2a4'][i % 4]};animation-delay:${(i * 7 % 10) / 10}s"></span>`).join('');
@@ -706,7 +715,7 @@ const KEBERATAN = [
   ['Sedang sibuk, nanti saja', 'Baik, Bapak/Ibu. Cukup kirim sisa pokok, angsuran, dan sisa tenor lewat chat, nanti simulasinya saya siapkan. Bisa dilihat kapan saja saat senggang.']
 ].map(([tanya, jawab]) => ({ kategori: 'Menjawab keberatan nasabah', tanya, jawab }));
 function vFaq() {
-  const q = faqCari.toLowerCase(), h = [...KEBERATAN.filter(k => !D.faq.some(f => sama(f.tanya, k.tanya))), ...D.faq].filter(f => !barisDm(f) && (!q || (f.tanya + ' ' + f.jawab).toLowerCase().includes(q)));
+  const q = faqCari.toLowerCase(), h = [...KEBERATAN.filter(k => !D.faq.some(f => sama(f.tanya, k.tanya))), ...D.faq].filter(f => !barisDm(f) && !barisNomor(f) && (!q || (f.tanya + ' ' + f.jawab).toLowerCase().includes(q)));
   return `<div class="sempit"><section class="kartu"><h2>Pertanyaan yang sering ditanyakan nasabah</h2><input id="q-f" data-q type="search" placeholder="Cari, misalnya: sertifikat" value="${e(faqCari)}" aria-label="Cari FAQ"></section>
   ${[...new Set(h.map(f => f.kategori))].map(k => `<section class="kartu"><h2>${e(k)}</h2>${h.filter(f => f.kategori === k).map(f => `<details ${q ? 'open' : ''}><summary>${e(f.tanya)}</summary><p>${e(f.jawab)}</p><button class="tbl dua-warna" data-salin="${e(f.jawab)}" style="margin-bottom:12px">Salin jawaban</button></details>`).join('')}</section>`).join('') || '<p class="kartu">Belum ada jawaban untuk itu. Tanyakan ke admin supaya ditambahkan.</p>'}</div>`;
 }
