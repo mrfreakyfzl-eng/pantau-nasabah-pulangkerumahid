@@ -19,7 +19,7 @@ const srv = http.createServer((q, r) => {
       await pg.waitForSelector('#m-nama option:has-text("' + nama + '")', { state: 'attached' }); await pg.selectOption('#m-nama', nama);
       if (await pg.locator('#m-kode').count()) await pg.fill('#m-kode', kode); await pg.click('form button');
     };
-    await p.goto(U + '/'); assert.equal(await p.title(), 'Pantaudarirumah'); await p.waitForSelector('text=Masuk sebagai'); await foto('0-awal');
+    await p.goto(U + '/'); assert.equal(await p.title(), 'Pantaudarirumah'); await p.waitForSelector('text=Masuk sebagai'); const pukul = await p.textContent('.gerbang .waktu b'); assert.match(pukul, /^\d\d\.\d\d\.\d\d WIB$/); await p.waitForTimeout(1200); assert.notEqual(await p.textContent('.gerbang .waktu b'), pukul); await bersih(p); await foto('0-awal');
     await p.click('main >> text=Admin'); await p.fill('#m-kode', 'salah'); await foto('1-admin'); await p.click('form button'); await p.waitForSelector('text=salah.'); await p.click('text=Kembali');
     if (!v3) { await masukTim(p, 'Ani', 'ngawur'); await p.waitForSelector('text=Kode salah untuk nama ini'); assert.equal(await p.inputValue('#m-nama'), 'Ani'); await foto('1-marketing'); await p.click('text=Kembali'); }
     await masukTim(p, 'Ani', tim); await p.waitForSelector('text=Halo, Ani');
