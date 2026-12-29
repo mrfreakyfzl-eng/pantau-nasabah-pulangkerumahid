@@ -36,7 +36,11 @@ const srv = http.createServer((q, r) => {
     const kini = (await p.evaluate(() => D.sekarang)).slice(0, 10).split('-').reverse().join('/');
     b.ss.getSheetByName('FAQ').appendRow(['Rekap DM', 'data', `${kini}|1 - Pesan Awal|3#${kini}|2 - Konsultasi|2#18/12/2026|1 - Pesan Awal|4#||1`]); b.g.onEdit();
     await p.click('#muat'); await p.waitForSelector('text=Hari ini 5 DM masuk. Total 10 DM.'); await p.selectOption('#dm-t', '2026-12-18'); await p.waitForSelector('[title="Pesan Awal: 4 DM"]'); await p.waitForSelector('[title="Konsultasi: 0 DM"]');
-    assert(!/Ani|Bayu/.test(await p.innerText('main'))); await bersih(); await p.selectOption('#dm-t', ''); await foto('4-dashboard');
+    assert(!/Ani|Bayu/.test(await p.innerText('main'))); await bersih(); await p.selectOption('#dm-t', '');
+    // rumus baru: tab Rekap DM Harian, tanpa kolom tanggal DM
+    b.ss.getSheetByName('FAQ').appendRow(['Rekap DM', 'terakhir diperbarui', `${kini}|1 - Baru DM, tidak merespon kembali|6#${kini}|2 - Sudah konsultasi|4`]); b.g.onEdit();
+    await p.click('#muat'); await p.waitForSelector('text=Hari ini 10 DM diperbarui. Total 10 DM.'); await p.waitForSelector('[title="Baru DM, tidak merespon kembali: 6 DM"]');
+    assert.deepEqual(await p.evaluate(() => ['46385', '29/12/2026', '2026-12-29', 'Selasa, 29 Desember 2026', '1/1/2027', '?'].map(bacaTgl)), ['2026-12-29', '2026-12-29', '2026-12-29', '2026-12-29', '2027-01-01', '']); await foto('4-dashboard');
     await p.click('nav >> text=FAQ'); assert.equal(await p.locator('h2:text-is("Rekap DM")').count(), 0); await p.type('#q-f', 'ppjb'); assert.equal(await p.locator('details').count(), 1);
     // dibuka lagi: langsung tampil dari salinan, walaupun server lambat
     jeda = 1500; await p.goto('about:blank'); await p.goto(U + '/#isi'); await p.waitForSelector('label:has-text("Uji Satu")', { timeout: 700 }); await p.waitForTimeout(1700); jeda = 0;
