@@ -39,7 +39,9 @@ Salin URL yang berakhiran `/exec`.
 
 - Layar masuk: pilih Marketing atau Admin. Marketing memilih nama dan memasukkan kodenya, lalu hanya menerima data nasabahnya sendiri. Penyaringan terjadi di skrip, bukan di tampilan.
 - Kode marketing: PIN pribadi di tab `Daftar Marketing` (buat lewat Pantau KPR > **3. Buat PIN tiap marketing**). Nama yang belum punya PIN memakai kode tim, sehingga rekan lain juga bisa membukanya.
-- Dashboard dan billboard hanya berisi jumlah, tanpa nama nasabah dan marketing. Rekap per marketing ada di menu Admin.
+- Dashboard tidak memuat nama nasabah dan marketing. Status per nasabah hanya memakai ID: marketing melihat miliknya, admin melihat semua. Billboard hanya berisi jumlah.
+- Rekap DM di dashboard berasal dari satu rumus di tab `FAQ` (kategori `Rekap DM`) yang merangkum tab `Daftar Calon Nasabah`. Rumusnya disalin dari dashboard admin. Jangan hapus baris itu.
+- Rekap per marketing ada di menu Admin.
 - Daftar nama marketing tampil di layar masuk tanpa kode. Data lain tidak.
 - 10 kali salah kode untuk satu nama akan mengunci nama itu 15 menit.
 - Jika ada yang keluar dari tim, ganti PIN-nya dan kode tim.

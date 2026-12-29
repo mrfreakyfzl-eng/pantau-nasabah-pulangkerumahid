@@ -31,8 +31,13 @@ const srv = http.createServer((q, r) => {
     assert.equal(b.ss.getSheetByName('Isian Staging Marketing').c[13][3], 'Sudah pemberkasan');
     await p.click('text=Isi nasabah lain'); await foto('2-isi');
     await p.click('nav >> text=Nasabah Saya'); assert.equal(await p.locator('details').count(), 2); await p.click('summary:has-text("Uji Satu")'); await p.waitForSelector('text=Takeover dari bank X'); await foto('3-nasabah');
-    await p.click('nav >> text=Dashboard'); await bersih(); assert(!/Ani|Bayu/.test(await p.innerText('main'))); await foto('4-dashboard');
-    await p.click('nav >> text=FAQ'); await p.type('#q-f', 'ppjb'); assert.equal(await p.locator('details').count(), 1);
+    await p.click('nav >> text=Dashboard'); await bersih(); assert(!/Ani|Bayu/.test(await p.innerText('main'))); assert.match(await p.innerText('main'), /Belum tersambung/); assert.match(await p.innerText('main'), /1 dari 2 sudah diisi/); assert.match(await p.innerText('tbody tr:first-child'), /N0001\s+Sudah pemberkasan/);
+    // baris hasil rumus rekap DM di tab FAQ
+    const kini = (await p.evaluate(() => D.sekarang)).slice(0, 10).split('-').reverse().join('/');
+    b.ss.getSheetByName('FAQ').appendRow(['Rekap DM', 'data', `${kini}|1 - Pesan Awal|3#${kini}|2 - Konsultasi|2#18/12/2026|1 - Pesan Awal|4#||1`]); b.g.onEdit();
+    await p.click('#muat'); await p.waitForSelector('text=Hari ini 5 DM masuk. Total 10 DM.'); await p.selectOption('#dm-t', '2026-12-18'); await p.waitForSelector('[title="Pesan Awal: 4 DM"]'); await p.waitForSelector('[title="Konsultasi: 0 DM"]');
+    assert(!/Ani|Bayu/.test(await p.innerText('main'))); await bersih(); await p.selectOption('#dm-t', ''); await foto('4-dashboard');
+    await p.click('nav >> text=FAQ'); assert.equal(await p.locator('h2:text-is("Rekap DM")').count(), 0); await p.type('#q-f', 'ppjb'); assert.equal(await p.locator('details').count(), 1);
     // dibuka lagi: langsung tampil dari salinan, walaupun server lambat
     jeda = 1500; await p.goto('about:blank'); await p.goto(U + '/#isi'); await p.waitForSelector('label:has-text("Uji Satu")', { timeout: 700 }); await p.waitForTimeout(1700); jeda = 0;
     // kode pribadi dipasang belakangan: perangkat yang sudah masuk harus masuk ulang

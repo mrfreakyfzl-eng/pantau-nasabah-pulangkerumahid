@@ -105,7 +105,7 @@ const wib = () => new Date().toLocaleString('sv-SE', { timeZone: 'Asia/Jakarta' 
 let D = null, galat = '', sibuk = false, layar = 'isi', kode = '', terakhir = '';
 let sebagai = simpan.ambil('sebagai'), pin = simpan.ambil('pin'), N = { sebagai: '', nama: [], pilih: '', isi: '', lama: false, berpin: [], tim: '' };
 try { N.nama = JSON.parse(simpan.ambil('nama') || '[]'); } catch {}
-let F = formBaru(''), saring = { m: '', s: '', q: '' }, edit = null, faqCari = '';
+let F = formBaru(''), saring = { m: '', s: '', q: '' }, edit = null, faqCari = '', dmTgl = '';
 function formBaru(marketing) { return { marketing, id: '', waktu: '', status: '', berkas: new Set(), kondisi: '', rencana: '', cari: '', selesai: null }; }
 
 if (/^#kode=/.test(location.hash)) { N.isi = decodeURIComponent(location.hash.slice(6)); history.replaceState(null, '', location.pathname); } // tautan tim lama
@@ -256,15 +256,44 @@ function kartuNasabah(n) {
     <div class="baris" style="padding-bottom:12px"><button class="tbl" data-isi="${e(n.id)}">Isi update</button>${D.peran === 'admin' ? `<button class="tbl dua-warna" data-edit="${e(n.id)}">Ubah data</button>` : ''}</div></details>`;
 }
 
+/* Rekap DM: satu rumus di tab FAQ merangkum tab Daftar Calon Nasabah menjadi "tanggal|kategori|jumlah#...".
+   Tidak ada nama atau nomor HP di dalamnya, dan baris ini tidak ikut tampil di menu FAQ. */
+const RUMUS_DM = `=LET(semua;ARRAYFORMULA(LEFT(TO_TEXT('Daftar Calon Nasabah'!B2:B);10)&"|"&'Daftar Calon Nasabah'!G2:G);unik;UNIQUE(FILTER(semua;LEN(semua)>1));HSTACK("Rekap DM";"data";TEXTJOIN("#";TRUE;MAP(unik;LAMBDA(satu;satu&"|"&SUMPRODUCT(--EXACT(semua;satu)))))))`;
+const barisDm = f => f.kategori.toLowerCase() === 'rekap dm';
+function rekapDm() {
+  const b = D.faq.find(barisDm); if (!b) return null;
+  return b.jawab.split('#').map(x => x.split('|')).filter(x => x.length >= 3 && +x[x.length - 1] > 0).map(x => {
+    const m = /^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})/.exec(x[0].trim()), i = /^(\d{4})-(\d\d)-(\d\d)/.exec(x[0].trim()), p = t => t.padStart(2, '0');
+    return { tgl: m ? `${m[3]}-${p(m[2])}-${p(m[1])}` : i ? i[0] : '', tahap: x.slice(1, -1).join('|').trim() || 'Belum dikategorikan', n: +x[x.length - 1] };
+  });
+}
+const hariTgl = t => t ? tgl(t + 'T00:00').split(',')[0] : 'Tanpa tanggal';
+function vDm(bar, papan) {
+  const dm = rekapDm(), jumlah = a => a.reduce((x, y) => x + y.n, 0);
+  if (!dm) return `<section class="kartu lebar"><h2>Rekap DM harian</h2>${D.peran === 'admin' && !papan ? `<p>Belum tersambung. Salin rumus ini, lalu tempel di <b>kolom A, baris kosong pertama</b> pada tab <b>FAQ</b>. Cukup sekali.</p><button class="tbl" data-salin="${e(RUMUS_DM)}">Salin rumus</button>` : '<p class="redup">Belum tersambung.</p>'}</section>`;
+  const hr = [...new Set(dm.map(x => x.tgl))].sort().reverse(); if (!hr.includes(dmTgl)) dmTgl = '';
+  const pakai = dmTgl && !papan ? dm.filter(x => x.tgl === dmTgl) : dm, kini = D.sekarang.slice(0, 10);
+  return `<section class="kartu"><h2>Rekap DM harian</h2><p class="redup">Hari ini ${jumlah(dm.filter(x => x.tgl === kini))} DM masuk. Total ${jumlah(dm)} DM.${hr.length > 10 ? ' Menampilkan 10 tanggal terakhir.' : ''}</p>${bar(hr.slice(0, 10).map(t => ['', hariTgl(t), jumlah(dm.filter(x => x.tgl === t))]), false, 'DM')}</section>
+  <section class="kartu"><h2>Staging dari DM</h2>${papan ? '<p class="redup">Semua tanggal</p>' : `<select id="dm-t" data-dm aria-label="Tanggal DM">${pilihan(hr.filter(Boolean).map(t => [t, hariTgl(t)]), dmTgl, 'Semua tanggal')}</select>`}${bar([...new Set(dm.map(x => x.tahap))].sort().map(k => ['', k.replace(/^\d+\s*-\s*/, ''), jumlah(pakai.filter(x => x.tahap === k))]), false, 'DM')}</section>`;
+}
+/* Status tiap nasabah dari tab Riwayat Update. Dashboard tanpa nama: yang tampil hanya ID. */
+function vStatusNasabah() {
+  const baru = {}; D.riwayat.forEach(x => { if (!baru[x.id] || x.waktu > baru[x.id].waktu) baru[x.id] = x; });
+  const isi = D.nasabah.map(n => ({ id: n.id, status: baru[n.id]?.status || (n.status ? namaStatus(n) : ''), waktu: baru[n.id]?.waktu || n.update }))
+    .sort((a, b) => b.waktu.localeCompare(a.waktu) || a.id.localeCompare(b.id));
+  return `<section class="kartu lebar"><h2>${D.peran === 'admin' ? 'Status tiap nasabah' : 'Status nasabah Anda'}</h2><p class="redup">${isi.filter(x => x.status).length} dari ${isi.length} sudah diisi.</p>
+  <div class="geser"><table><thead><tr><th>ID</th><th>Status</th><th>Update terakhir</th><th></th></tr></thead><tbody>${isi.map(x => `<tr><td>${e(x.id)}</td><td>${e(x.status || 'Belum diisi')}</td><td>${x.waktu ? tgl(x.waktu) : '-'}</td><td><button class="tbl dua-warna" data-isi="${e(x.id)}">${x.status ? 'Update' : 'Isi'}</button></td></tr>`).join('')}</tbody></table></div></section>`;
+}
+
 function vDashboard() {
   const R = D.ringkasan, papan = layar === 'billboard', admin = D.peran === 'admin';
-  const bar = (isi, klik) => { const maks = Math.max(1, ...isi.map(b => b[2])); return isi.map(([k, t, v]) => { const dlm = `<span>${e(t)}</span><span><i style="width:${v / maks * 100}%${k === 'kosong' ? ';background:#8a9a92' : ''}"></i></span><b>${v}</b>`; return klik ? `<button class="bar" data-saring="${e(k)}" title="${e(t)}: ${v} nasabah">${dlm}</button>` : `<div class="bar diam" title="${e(t)}: ${v} nasabah">${dlm}</div>`; }).join(''); };
+  const bar = (isi, klik, satuan = 'nasabah') => { const maks = Math.max(1, ...isi.map(b => b[2])); return isi.map(([k, t, v]) => { const dlm = `<span>${e(t)}</span><span><i style="width:${v / maks * 100}%${k === 'kosong' ? ';background:#8a9a92' : ''}"></i></span><b>${v}</b>`; return klik ? `<button class="bar" data-saring="${e(k)}" title="${e(t)}: ${v} ${satuan}">${dlm}</button>` : `<div class="bar diam" title="${e(t)}: ${v} ${satuan}">${dlm}</div>`; }).join(''); };
   const kotak = (t, v, ket, awas) => `<div class="kartu ${awas ? 'awas' : ''}"><span class="redup">${t}</span><strong>${v}</strong><span class="redup">${ket}</span></div>`;
   return `<div class="baris" style="justify-content:space-between;margin-bottom:12px"><span class="redup">Diperbarui otomatis tiap 30 detik. Terakhir ${terakhir.replace(':', '.')} WIB.</span>${papan ? '<button class="tbl dua-warna" data-ke="dashboard">Tutup billboard</button>' : '<button class="tbl dua-warna" data-ke="billboard">Buka billboard</button>'}</div>
   <div class="angka">${kotak('Total nasabah', R.total, 'semua marketing')}${kotak('Diupdate hari ini', R.hariIni, 'dari ' + R.total + ' nasabah')}${kotak('Approval', R.approval, 'sudah disetujui')}${kotak('Perlu ditindaklanjuti', R.tindak, 'tidak ada kabar ' + D.hariTanpaKabar + ' hari', R.tindak)}</div>
-  <div class="grid"><section class="kartu"><h2>Jumlah nasabah per staging</h2>${admin && !papan ? '<p class="redup">Klik untuk melihat nasabahnya.</p>' : ''}${bar(R.staging, admin && !papan)}</section>
+  <div class="grid">${vDm(bar, papan)}<section class="kartu"><h2>Jumlah nasabah per staging</h2>${admin && !papan ? '<p class="redup">Klik untuk melihat nasabahnya.</p>' : ''}${bar(R.staging, admin && !papan)}</section>
   <section class="kartu"><h2>Update terbaru</h2><ul class="daftar">${R.aktivitas.slice(0, 6).map(r => `<li>${e(r.status)}<br><span class="redup">${tgl(r.waktu)}</span></li>`).join('') || '<li>Belum ada update dari marketing.</li>'}</ul></section>
-  <section class="kartu lebar"><h2>Berkas yang masih kurang</h2><p class="redup">${R.berkas.jumlah ? `${R.berkas.jumlah} nasabah di tahap pemberkasan, ${R.berkas.lengkap} sudah lengkap.` : 'Belum ada nasabah di tahap pemberkasan.'}</p>${bar(R.berkas.kurang.map(([t, v]) => ['', t, v]))}</section></div>`;
+  <section class="kartu lebar"><h2>Berkas yang masih kurang</h2><p class="redup">${R.berkas.jumlah ? `${R.berkas.jumlah} nasabah di tahap pemberkasan, ${R.berkas.lengkap} sudah lengkap.` : 'Belum ada nasabah di tahap pemberkasan.'}</p>${bar(R.berkas.kurang.map(([t, v]) => ['', t, v]))}</section>${papan ? '' : vStatusNasabah()}</div>`;
 }
 function vRekap() {
   const tim = D.marketing.map(m => { const x = D.nasabah.filter(n => sama(n.marketing, m)); return { m, x, h: x.filter(n => n.update && hari(n.update) <= 0).length, k: x.filter(n => !n.status).length, t: x.map(n => n.update).sort().pop() || '' }; }).filter(r => r.x.length);
@@ -272,7 +301,7 @@ function vRekap() {
 }
 
 function vFaq() {
-  const q = faqCari.toLowerCase(), h = D.faq.filter(f => !q || (f.tanya + ' ' + f.jawab).toLowerCase().includes(q));
+  const q = faqCari.toLowerCase(), h = D.faq.filter(f => !barisDm(f) && (!q || (f.tanya + ' ' + f.jawab).toLowerCase().includes(q)));
   return `<div class="sempit"><section class="kartu"><h2>Pertanyaan yang sering ditanyakan nasabah</h2><input id="q-f" data-q type="search" placeholder="Cari, misalnya: sertifikat" value="${e(faqCari)}" aria-label="Cari FAQ"></section>
   ${[...new Set(h.map(f => f.kategori))].map(k => `<section class="kartu"><h2>${e(k)}</h2>${h.filter(f => f.kategori === k).map(f => `<details ${q ? 'open' : ''}><summary>${e(f.tanya)}</summary><p>${e(f.jawab)}</p><button class="tbl dua-warna" data-salin="${e(f.jawab)}" style="margin-bottom:12px">Salin jawaban</button></details>`).join('')}</section>`).join('') || '<p class="kartu">Belum ada jawaban untuk itu. Tanyakan ke admin supaya ditambahkan.</p>'}</div>`;
 }
@@ -313,6 +342,7 @@ document.addEventListener('change', ev => {
   else if (t.name === 'berkas') { t.checked ? F.berkas.add(t.value) : F.berkas.delete(t.value); $('#hitung').textContent = `${lengkap([...F.berkas])} dari ${wajib().length}`; }
   else if (t.dataset.i === 'marketing') { F = formBaru(t.value); gambar(); }
   else if (t.dataset.pilih !== undefined) { N.pilih = t.value; galat = ''; gambar(); }
+  else if (t.dataset.dm !== undefined) { dmTgl = t.value; gambar(); }
   else if (t.dataset.c && t.tagName === 'SELECT') { saring[t.dataset.c] = t.value; gambar(); }
 });
 document.addEventListener('input', ev => {
