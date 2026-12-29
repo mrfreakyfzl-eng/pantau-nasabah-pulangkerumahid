@@ -166,6 +166,31 @@ body.depan .badan{padding:0;max-width:none;margin:0}
 #tip{position:fixed;z-index:20;background:var(--teks);color:#fff;font-size:14px;font-weight:600;padding:7px 12px;border-radius:10px;pointer-events:none;opacity:0;transform:translate(-50%,-100%);transition:opacity .15s;max-width:260px;text-align:center}
 #tip.ada{opacity:1}
 
+/* tugas hari ini, pesan WhatsApp, pencapaian */
+.tugas{list-style:none;margin:6px 0 0;padding:0}
+.tugas li{border-top:1px solid var(--garis);padding:13px 0;display:grid;gap:10px}
+.tugas li:last-child{padding-bottom:2px}
+.tugas b{font-weight:600;overflow-wrap:anywhere}
+.tugas .titik{font-size:15px;color:var(--redup);display:block;overflow-wrap:anywhere}
+.tugas .tbl{min-height:42px;padding:8px 16px;font-size:15px}
+.beres{display:flex;gap:14px;align-items:center}.beres svg{width:44px;height:44px;color:var(--hijau);flex:none}
+a.tbl{display:block;text-align:center;text-decoration:none;line-height:24px}
+#wa{border:0;border-radius:22px;padding:20px 18px;width:min(520px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;color:var(--teks);box-shadow:0 24px 70px #0b4f4c55}
+#wa[open]{animation:naik .3s both}
+#wa::backdrop{background:#0b4f4c99}
+#wa .baris .tbl{flex:1 1 auto;padding:12px 10px}
+#wa textarea{min-height:230px;margin:12px 0}
+.keping{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.keping button{background:#fff;border:1px solid var(--garis);border-radius:99px;padding:9px 15px;font-weight:600;font-size:15px;min-height:42px;cursor:pointer;transition:background .2s,border-color .2s}
+.keping button:hover{border-color:var(--tosca)}
+.keping button[aria-pressed=true]{background:var(--hijau);border-color:var(--hijau);color:#fff}
+.capai{background:linear-gradient(120deg,#fff,#fdf3da)!important;margin-bottom:14px!important}
+.capai .maju{height:14px;border-radius:99px;background:#eaf4f3;overflow:hidden;margin:12px 0 8px}
+.capai .maju i{display:block;height:100%;border-radius:99px;background:var(--emas);transform-origin:left;transition:width .6s}
+.baru .capai .maju i{animation:tumbuhX .9s .25s both cubic-bezier(.2,.8,.2,1)}
+.capai .tiga{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px;border-top:1px solid var(--garis);padding-top:12px}
+.capai strong{display:block;font-size:28px;font-weight:800;line-height:1.2;font-variant-numeric:tabular-nums}
+
 /* hasil simpan */
 .sukses{text-align:center;padding:26px 18px;position:relative;overflow:hidden}
 .sukses .rumahku{width:168px;height:168px;padding:26px 28px;margin:0 auto 14px;background:var(--muda);border-radius:50%}
@@ -261,6 +286,7 @@ body.papan .kolom button{font-size:18px}body.papan .sumbu span{font-size:15px}
 </header>
 <div class="badan"><section id="sapa" hidden></section><main id="isi" aria-live="polite"></main></div>
 <div id="tip" role="tooltip"></div>
+<dialog id="wa" aria-labelledby="wa-judul"></dialog>
 
 <script>
 // ====== SATU-SATUNYA PENGATURAN ======
@@ -362,7 +388,11 @@ const ringkas = n => n.status || n.update ? `${e(namaStatus(n))} · ${kapan(n.up
 const wajib = () => D.master.filter(m => m.wajib);
 const lengkap = b => wajib().filter(m => b.includes(m.nama)).length;
 const perluTindak = n => stg(n.status)?.diam || (n.update && hari(n.update) >= D.hariTanpaKabar && !stg(n.status)?.approval && !stg(n.status)?.gagal);
-function wa(hp) { const d = String(hp || '').replace(/\D/g, '').replace(/^0/, '62'); return d.length > 8 ? `<a href="https://wa.me/${d}" target="_blank" rel="noopener">${e(hp)}</a>` : e(hp); }
+// 0812..., 812..., 62 812..., atau dua nomor sekaligus: dipakai nomor pertama
+function noWa(hp) { const d = String(hp || '').split(/[\/,;|]/)[0].replace(/\D/g, '').replace(/^(62)?0+/, '62').replace(/^8/, '628'); return d.length > 8 && d.length < 16 ? d : ''; }
+function wa(hp) { const d = noWa(hp); return d ? `<a href="https://wa.me/${d}" target="_blank" rel="noopener">${e(hp)}</a>` : e(hp); }
+const tahapBerkas = n => stg(n.status)?.berkas && !stg(n.status)?.approval;
+const kurangBerkas = n => wajib().filter(m => !n.berkas.includes(m.nama)).map(m => /^karyawan tetap$/i.test(m.nama.trim()) ? 'Bukti karyawan tetap' : m.nama);
 const pilihan = (arr, kini, kosong) => `<option value="">${kosong}</option>` + arr.map(a => { const [v, t] = Array.isArray(a) ? a : [a, a]; return `<option value="${e(v)}" ${String(v) === String(kini) ? 'selected' : ''}>${e(t)}</option>`; }).join('');
 
 /* ---------- gambar dan kata ---------- */
@@ -438,6 +468,7 @@ function gambar() {
   document.body.classList.toggle('tamu', !D);
   document.body.classList.toggle('depan', !D && !kode);
   $('#aksi').hidden = !D;
+  if ($('#wa').open && !(D && nas(W.id))) { $('#wa').close(); $('#wa').innerHTML = ''; }
   const admin = D?.peran === 'admin';
   if (D && !admin && layar === 'admin') layar = 'isi';
   const menu = [['isi', 'Isi Update'], ['nasabah', admin ? 'Nasabah' : 'Nasabah Saya'], ['dashboard', 'Dashboard'], ['faq', 'FAQ'], ...(admin ? [['admin', 'Admin']] : [])];
@@ -483,12 +514,13 @@ function vIsi() {
   let no = 1, h = '<form class="sempit" data-f="update">' + (D.peran === 'admin'
     ? `<section class="kartu"><h2>${no++}. Nama marketing</h2><select id="f-m" data-i="marketing" aria-label="Nama marketing">${pilihan(D.marketing, F.marketing, 'Pilih marketing')}</select></section>`
     : '');
+  if (!F.id && D.peran !== 'admin') h = vTugas() + h;
   if (F.marketing) {
     h += `<section class="kartu"><h2>${no++}. Nasabah</h2>` + (n ? '' : `<p class="redup">${milik.length} nasabah terdaftar atas nama ${e(F.marketing)}.</p>`);
     if (!n && milik.length > 6) h += `<input id="f-cari" data-i="cari" type="search" placeholder="Cari nama nasabah" value="${e(F.cari)}" aria-label="Cari nama nasabah">`;
     h += tampil.map(x => `<label class="opsi"><input type="radio" name="id" id="n-${e(x.id)}" value="${e(x.id)}" ${x.id === F.id ? 'checked' : ''}><span><b>${e(x.nama)}</b><small>${ringkas(x)}</small></span></label>`).join('');
     if (!milik.length) h += '<p>Belum ada nasabah. Hubungi admin untuk menambahkan.</p>';
-    if (n) h += `${n.kondisi ? `<div class="info"><b>Kondisi terakhir:</b> ${e(n.kondisi)}</div>` : ''}${milik.length > 1 ? '<br><button type="button" class="tbl dua-warna" data-a="ganti">Ganti nasabah</button>' : ''}`;
+    if (n) h += `${n.kondisi ? `<div class="info"><b>Kondisi terakhir:</b> ${e(n.kondisi)}</div>` : ''}<div class="baris" style="margin-top:14px"><button type="button" class="tbl dua-warna" data-wa="${e(n.id)}">Kirim WA</button>${milik.length > 1 ? '<button type="button" class="tbl dua-warna" data-a="ganti">Ganti nasabah</button>' : ''}</div>`;
     h += '</section>';
   }
   if (n) {
@@ -504,6 +536,67 @@ function vIsi() {
       <div id="galat-form"></div><button class="tbl penuh" ${sibuk ? 'disabled' : ''}>${sibuk ? 'Menyimpan...' : 'Simpan update'}</button>`;
   }
   return h + '</form>';
+}
+
+/* ---------- tugas hari ini ---------- */
+let tugasSemua = false;
+function tugas(n) { // [urutan, alasan, warna]; kosong bila sudah selesai, berhenti, atau sudah diisi hari ini
+  const s = stg(n.status), h = n.update ? hari(n.update) : null;
+  if (s?.approval || s?.gagal || (h !== null && h <= 0)) return null;
+  if (perluTindak(n)) return [1, h === null ? 'Tidak merespon, coba sapa lagi' : `${h} hari tanpa kabar`, '#c2553d', h || 0];
+  if (tahapBerkas(n) && kurangBerkas(n).length) return [2, `Kurang ${kurangBerkas(n).length} berkas`, 'var(--emas)', h || 0];
+  return n.status ? null : [3, 'Status belum diisi', '#8aa5a2', h || 0];
+}
+function vTugas() {
+  const isi = D.nasabah.map(n => [n, tugas(n)]).filter(x => x[1]).sort((a, b) => a[1][0] - b[1][0] || b[1][3] - a[1][3]), sudah = D.nasabah.filter(n => n.update && hari(n.update) === 0).length;
+  if (!D.nasabah.length) return '';
+  if (!isi.length) return `<section class="kartu sempit" id="tugas"><div class="beres">${IKON.centang}<div><h2>Tugas hari ini beres</h2><p class="redup" style="margin:0">${sudah ? `${sudah} nasabah sudah diupdate hari ini.` : 'Tidak ada nasabah yang mendesak.'}</p></div></div></section>`;
+  return `<section class="kartu sempit" id="tugas"><h2>Tugas hari ini</h2><p class="redup">${isi.length} nasabah perlu dihubungi.${sudah ? ` ${sudah} sudah diupdate hari ini.` : ''}</p>
+    <ul class="tugas">${isi.slice(0, tugasSemua ? 1e4 : 5).map(([n, t]) => `<li><div><b>${e(n.nama)}</b><span class="titik" style="--w:${t[2]}">${t[1]}</span></div><div class="baris"><button type="button" class="tbl" data-wa="${e(n.id)}">${t[0] === 2 ? 'Tagih berkas' : 'Kirim WA'}</button><button type="button" class="tbl dua-warna" data-isi="${e(n.id)}">Isi update</button></div></li>`).join('')}</ul>
+    ${isi.length > 5 ? `<button type="button" class="tbl dua-warna penuh" style="margin-top:12px" data-a="tugas">${tugasSemua ? 'Tampilkan 5 teratas' : `Lihat semua (${isi.length})`}</button>` : ''}</section>`;
+}
+
+/* ---------- pesan WhatsApp ---------- */
+const PESAN = {
+  sapa: ['Sapaan pertama', (n, x) => `Terima kasih sudah tertarik dengan program takeover KPR ke BSI.\n\nBoleh saya bantu hitungkan simulasinya? Gratis. Saya hanya perlu:\n- Bank KPR saat ini\n- Sisa pokok\n- Angsuran per bulan\n- Sisa tenor\n- Lokasi rumah`],
+  simulasi: ['Ajakan simulasi', n => `Supaya lebih jelas, saya bisa buatkan simulasi angsuran jika KPR ${n.sapaan} dipindahkan ke BSI. Simulasinya gratis dan tidak mengikat.\n\nKapan ada waktu sebentar untuk saya jelaskan?`],
+  berkas: ['Tagih berkas', n => (tahapBerkas(n) ? `Terima kasih, berkasnya sudah kami catat. Supaya pengajuannya bisa lanjut, ini yang masih kami tunggu:` : `Untuk pengajuan takeover KPR, ini berkas yang perlu disiapkan:`) + `\n${kurangBerkas(n).map(b => '- ' + b).join('\n')}\n\nBoleh dikirim satu per satu dulu. Kalau ada yang sulit didapat, kabari saya ya, nanti saya bantu.`],
+  kabar: ['Tanya kabar', n => `Saya ingin menanyakan kelanjutan rencana takeover KPR ${n.sapaan}. Apakah ada yang masih ingin ditanyakan atau dipertimbangkan?\n\nSaya siap bantu jelaskan.`],
+  ingat: ['Lama tidak ada kabar', n => `Beberapa waktu lalu kita sempat membahas takeover KPR. Saya ingin memastikan, apakah ${n.sapaan} masih berminat melanjutkan?\n\nKalau belum sempat, tidak apa-apa. Kabari saja kapan waktu yang pas untuk saya hubungi lagi.`],
+  selamat: ['Ucapan approval', n => `Selamat, pengajuan pembiayaan ${n.sapaan} sudah disetujui. Terima kasih sudah mempercayakan prosesnya kepada kami.\n\nLangkah berikutnya akan saya kabari secepatnya.`]
+};
+let W = null; // { id, jenis }
+function isiPesan(n, jenis) {
+  const j = +wib().slice(11, 13), salam = j < 11 ? 'pagi' : j < 15 ? 'siang' : j < 18 ? 'sore' : 'malam';
+  const berjulukan = /^(bapak|bpk|pak|ibu|bu|mas|mbak|kak|hj?|haji|hajah)\b/i.test(n.nama.trim()), sapaan = 'Bapak/Ibu';
+  return `Assalamu'alaikum, selamat ${salam} ${berjulukan ? '' : sapaan + ' '}${n.nama.trim()}.\nSaya ${n.marketing} dari Pulangkerumah.id.\n\n${PESAN[jenis][1]({ ...n, sapaan })}\n\nTerima kasih.`;
+}
+function bukaWa(id) {
+  const n = nas(id), s = stg(n.status);
+  W = { id, jenis: s?.approval ? 'selamat' : perluTindak(n) ? 'ingat' : tahapBerkas(n) && kurangBerkas(n).length ? 'berkas' : n.status ? 'kabar' : 'sapa' };
+  gambarWa(); $('#wa').showModal();
+}
+function gambarWa() {
+  const n = nas(W.id), no = noWa(n.hp);
+  $('#wa').innerHTML = `<h2 id="wa-judul">Pesan untuk ${e(n.nama)}</h2><p class="redup" style="margin:0">Pilih jenis pesan. Isinya boleh diubah dulu.</p>
+    <div class="keping">${Object.entries(PESAN).filter(([k]) => (k !== 'berkas' || kurangBerkas(n).length) && (k !== 'selamat' || stg(n.status)?.approval)).map(([k, v]) => `<button type="button" data-pesan="${k}" aria-pressed="${k === W.jenis}">${v[0]}</button>`).join('')}</div>
+    <textarea id="wa-isi" aria-label="Isi pesan">${e(isiPesan(n, W.jenis))}</textarea>
+    ${no ? '<a class="tbl penuh" id="wa-kirim" target="_blank" rel="noopener">Buka di WhatsApp</a>' : '<div class="info" style="margin:0 0 10px">Nomor HP nasabah ini belum ada atau belum lengkap. Pesannya bisa disalin.</div>'}
+    <div class="baris" style="margin-top:10px"><button type="button" class="tbl dua-warna" data-a="salinwa">Salin pesan</button><button type="button" class="tbl dua-warna" data-isi="${e(n.id)}">Isi update</button><button type="button" class="tbl dua-warna" data-a="tutupwa">Tutup</button></div>`;
+  tautanWa();
+}
+function tautanWa() { const a = $('#wa-kirim'); if (a) a.href = `https://wa.me/${noWa(nas(W.id)?.hp)}?text=${encodeURIComponent($('#wa-isi').value)}`; }
+
+/* ---------- pencapaian: hanya milik marketing yang masuk ---------- */
+function vCapai() {
+  if (!D.nasabah.length) return '';
+  const hariKe = (new Date(D.sekarang.slice(0, 10) + 'T00:00Z').getUTCDay() + 6) % 7, minggu = n => n.update && hari(n.update) <= hariKe, s = n => stg(n.status);
+  const sasaran = D.nasabah.filter(n => minggu(n) || !(s(n)?.approval || s(n)?.gagal)), sudah = sasaran.filter(minggu).length, p = sasaran.length ? sudah / sasaran.length : 1;
+  const kata = p === 1 ? 'Semua nasabah sudah dikabari minggu ini. Luar biasa!' : p >= .5 ? 'Sudah separuh jalan. Teruskan sampai tuntas.' : sudah ? 'Awal yang bagus. Lanjutkan ke nasabah berikutnya.' : 'Mulai dari satu nasabah dulu hari ini.';
+  const angka = (v, t) => `<div><strong data-naik="${v}">${v}</strong><span class="redup">${t}</span></div>`;
+  return `<section class="kartu capai"><h2>Pencapaian Anda minggu ini</h2><p class="redup" style="margin:0">Hanya terlihat oleh Anda.</p><div class="maju" role="img" aria-label="${sudah} dari ${sasaran.length} nasabah diupdate minggu ini"><i style="width:${p * 100}%"></i></div>
+    <b>${sudah} dari ${sasaran.length} nasabah diupdate</b><p style="margin:2px 0 0">${kata}</p>
+    <div class="tiga">${angka(D.nasabah.filter(n => s(n)?.approval).length, 'total approval')}${angka(D.nasabah.filter(n => wajib().length && lengkap(n.berkas) === wajib().length).length, 'berkas lengkap')}${angka(D.nasabah.filter(tugas).length, 'tugas tersisa hari ini')}</div></section>`;
 }
 
 function vNasabah() {
@@ -522,7 +615,7 @@ function kartuNasabah(n) {
     ${d('Kondisi terakhir', e(n.kondisi))}${d('Rencana tindak lanjut', e(n.rencana))}
     ${stg(n.status)?.berkas || n.berkas.length ? d('Berkas', `${lengkap(n.berkas)} dari ${wajib().length} berkas wajib lengkap` + (lengkap(n.berkas) < wajib().length ? '<br>Kurang: ' + wajib().filter(m => !n.berkas.includes(m.nama)).map(m => e(m.nama)).join(', ') : '')) : ''}
     ${riw.length ? `<dt>Riwayat</dt><dd>${riw.map(r => `${tgl(r.waktu)}: ${e(r.status)}${r.kondisi ? '. ' + e(r.kondisi) : ''}`).join('<br>')}</dd>` : ''}</dl>
-    <div class="baris" style="padding-bottom:12px"><button class="tbl" data-isi="${e(n.id)}">Isi update</button>${D.peran === 'admin' ? `<button class="tbl dua-warna" data-edit="${e(n.id)}">Ubah data</button>` : ''}</div></details>`;
+    <div class="baris" style="padding-bottom:12px"><button class="tbl" data-isi="${e(n.id)}">Isi update</button><button class="tbl dua-warna" data-wa="${e(n.id)}">Kirim WA</button>${D.peran === 'admin' ? `<button class="tbl dua-warna" data-edit="${e(n.id)}">Ubah data</button>` : ''}</div></details>`;
 }
 
 /* Rekap DM: satu rumus di tab FAQ merangkum tab Rekap DM Harian menjadi "tanggal|tahap|jumlah#...".
@@ -586,7 +679,7 @@ function vDashboard() {
   const kotak = (t, v, ket, ik, kelas = '') => `<div class="kartu ${kelas}"><span class="redup">${t}</span><strong data-naik="${v}">${v}</strong><span class="ikon">${IKON[ik]}</span><span class="redup ket">${ket}</span></div>`;
   const kosong = R.staging.find(x => x[0] === 'kosong')?.[2] || 0, terisi = R.total - kosong, persen = R.total ? Math.round(terisi / R.total * 100) : 0;
   return `<div class="baris" style="justify-content:space-between;margin-bottom:12px"><span class="redup">Diperbarui otomatis tiap 30 detik. Terakhir ${terakhir.replace(':', '.')} WIB.</span>${papan ? '<button class="tbl dua-warna" data-ke="dashboard">Tutup billboard</button>' : '<button class="tbl dua-warna" data-ke="billboard">Buka billboard</button>'}</div>
-  <div class="angka">${kotak('Total nasabah', R.total, 'semua marketing', 'nasabah')}${kotak('Diupdate hari ini', R.hariIni, 'dari ' + R.total + ' nasabah', 'centang')}${kotak('Approval', R.approval, 'sudah disetujui', 'kunci', 'emas')}${kotak('Perlu ditindaklanjuti', R.tindak, 'tidak ada kabar ' + D.hariTanpaKabar + ' hari', 'lonceng', R.tindak ? 'awas' : '')}</div>
+  ${admin || papan ? '' : vCapai()}<div class="angka">${kotak('Total nasabah', R.total, 'semua marketing', 'nasabah')}${kotak('Diupdate hari ini', R.hariIni, 'dari ' + R.total + ' nasabah', 'centang')}${kotak('Approval', R.approval, 'sudah disetujui', 'kunci', 'emas')}${kotak('Perlu ditindaklanjuti', R.tindak, 'tidak ada kabar ' + D.hariTanpaKabar + ' hari', 'lonceng', R.tindak ? 'awas' : '')}</div>
   <div class="grid"><section class="kartu k8"><h2>Jumlah nasabah per staging</h2>${admin && !papan ? '<p class="redup">Klik untuk melihat nasabahnya.</p>' : ''}${bar(R.staging, admin && !papan)}
     <div class="tanda"><span>Berjalan</span><span style="--w:var(--emas)">Approval</span><span style="--w:#c2553d">Terhenti</span><span style="--w:#8aa5a2">Belum diisi</span></div></section>
   <section class="kartu k4"><h2>Status yang sudah diisi</h2><div class="donat"><svg viewBox="0 0 120 120" role="img" aria-label="${persen} persen sudah diisi" data-tip="${terisi} dari ${R.total} nasabah sudah diisi"><circle cx="60" cy="60" r="48" fill="none" stroke="#eaf4f3" stroke-width="13"/>${terisi ? `<circle class="cincin" cx="60" cy="60" r="48" fill="none" stroke="#f2b93b" stroke-width="13" stroke-linecap="round" pathLength="100" stroke-dasharray="${terisi / R.total * 100} 100" transform="rotate(-90 60 60)"/>` : ''}<text x="60" y="66" font-size="26">${persen}%</text><text x="60" y="80" font-size="9">${terisi} dari ${R.total}</text></svg>
@@ -600,8 +693,20 @@ function vRekap() {
   return `<section class="kartu"><h2>Rekap per marketing</h2><p class="redup">Hanya terlihat oleh admin.</p><div class="geser"><table><thead><tr><th>Marketing</th><th class="n">Nasabah</th><th class="n">Update hari ini</th><th class="n">Belum diisi</th><th>Update terakhir</th></tr></thead><tbody>${tim.map(r => `<tr><td>${e(r.m)}</td><td class="n">${r.x.length}</td><td class="n">${r.h}</td><td class="n">${r.k}</td><td>${kapan(r.t)}</td></tr>`).join('')}</tbody></table></div></section>`;
 }
 
+// Contoh jawaban keberatan. Baris di tab FAQ dengan pertanyaan yang sama akan menggantikannya.
+const KEBERATAN = [
+  ['Takut prosesnya ribet', 'Wajar kalau terasa begitu, Bapak/Ibu. Prosesnya kami dampingi dari simulasi sampai akad. Bapak/Ibu cukup menyiapkan berkas sesuai daftar, dan boleh dikirim satu per satu.'],
+  ['Biayanya pasti mahal', 'Biayanya tergantung nilai pembiayaan dan ketentuan bank. Kita hitung dulu lewat simulasi, gratis. Setelah melihat rinciannya, Bapak/Ibu bebas memutuskan lanjut atau tidak.'],
+  ['Mau pikir-pikir dulu', 'Silakan, Bapak/Ibu, memang perlu dipertimbangkan baik-baik. Boleh saya tahu bagian mana yang masih mengganjal? Siapa tahu bisa saya bantu jelaskan. Kapan sebaiknya saya hubungi lagi?'],
+  ['Harus bicara dengan pasangan dulu', 'Betul, keputusan soal rumah sebaiknya diambil bersama. Saya kirimkan hasil simulasinya supaya lebih mudah dibahas. Kalau berkenan, saya juga bisa menjelaskan langsung ke Bapak dan Ibu.'],
+  ['Cicilan di bank sekarang masih aman', 'Syukurlah kalau begitu. Simulasi ini bisa jadi pembanding saja. Kalau ternyata lebih cocok tetap di bank sekarang, Bapak/Ibu tidak perlu pindah.'],
+  ['Takut pengajuannya ditolak', 'Keputusan akhir memang di bank. Karena itu kita cek syarat utamanya dulu sebelum mengajukan, jadi Bapak/Ibu tahu apa yang sudah siap dan apa yang perlu dilengkapi.'],
+  ['Ragu memberikan data pribadi', 'Baik sekali kalau berhati-hati. Untuk simulasi awal cukup bank saat ini, sisa pokok, angsuran, sisa tenor, dan lokasi rumah. KTP dan berkas lain baru diminta kalau Bapak/Ibu setuju lanjut.'],
+  ['Syariah sama saja dengan bank biasa', 'Bedanya ada di akad. Pembiayaan syariah memakai margin, bukan bunga. Rincian akad dan angsurannya dijelaskan sebelum Bapak/Ibu menandatangani apa pun.'],
+  ['Sedang sibuk, nanti saja', 'Baik, Bapak/Ibu. Cukup kirim sisa pokok, angsuran, dan sisa tenor lewat chat, nanti simulasinya saya siapkan. Bisa dilihat kapan saja saat senggang.']
+].map(([tanya, jawab]) => ({ kategori: 'Menjawab keberatan nasabah', tanya, jawab }));
 function vFaq() {
-  const q = faqCari.toLowerCase(), h = D.faq.filter(f => !barisDm(f) && (!q || (f.tanya + ' ' + f.jawab).toLowerCase().includes(q)));
+  const q = faqCari.toLowerCase(), h = [...KEBERATAN.filter(k => !D.faq.some(f => sama(f.tanya, k.tanya))), ...D.faq].filter(f => !barisDm(f) && (!q || (f.tanya + ' ' + f.jawab).toLowerCase().includes(q)));
   return `<div class="sempit"><section class="kartu"><h2>Pertanyaan yang sering ditanyakan nasabah</h2><input id="q-f" data-q type="search" placeholder="Cari, misalnya: sertifikat" value="${e(faqCari)}" aria-label="Cari FAQ"></section>
   ${[...new Set(h.map(f => f.kategori))].map(k => `<section class="kartu"><h2>${e(k)}</h2>${h.filter(f => f.kategori === k).map(f => `<details ${q ? 'open' : ''}><summary>${e(f.tanya)}</summary><p>${e(f.jawab)}</p><button class="tbl dua-warna" data-salin="${e(f.jawab)}" style="margin-bottom:12px">Salin jawaban</button></details>`).join('')}</section>`).join('') || '<p class="kartu">Belum ada jawaban untuk itu. Tanyakan ke admin supaya ditambahkan.</p>'}</div>`;
 }
@@ -629,9 +734,13 @@ document.addEventListener('click', async ev => {
   else if (d.hari) { if (layar !== 'billboard') { dmTgl = dmTgl === d.hari ? '' : d.hari; gambar(); } }
   else if (d.ke) ke(d.ke);
   else if (d.saring) { saring = { m: '', s: d.saring, q: '' }; ke('nasabah'); }
-  else if (d.isi) { F = formBaru(nas(d.isi).marketing); pilihNasabah(d.isi); ke('isi'); }
+  else if (d.wa) bukaWa(d.wa);
+  else if (d.pesan) { W.jenis = d.pesan; gambarWa(); $(`#wa [data-pesan="${d.pesan}"]`).focus(); }
+  else if (d.a === 'tutupwa') $('#wa').close();
+  else if (d.a === 'tugas') { tugasSemua = !tugasSemua; gambar(); }
+  else if (d.isi) { if ($('#wa').open) $('#wa').close(); F = formBaru(nas(d.isi).marketing); pilihNasabah(d.isi); ke('isi'); }
   else if (d.edit) { edit = d.edit; ke('admin'); }
-  else if (d.salin !== undefined) { const t = b.textContent; try { await navigator.clipboard.writeText(d.salin); b.textContent = 'Tersalin'; } catch { prompt('Salin teks ini:', d.salin); } setTimeout(() => b.textContent = t, 1500); }
+  else if (d.salin !== undefined || d.a === 'salinwa') { const t = b.textContent, teks = d.salin ?? $('#wa-isi').value; try { await navigator.clipboard.writeText(teks); b.textContent = 'Tersalin'; } catch { prompt('Salin teks ini:', teks); } setTimeout(() => b.textContent = t, 1500); }
   else if (d.a === 'ganti' || d.a === 'lagi') { F = formBaru(F.marketing); gambar(); scrollTo(0, 0); }
   else if (d.a === 'bataledit') { edit = null; gambar(); }
   else if (d.a === 'keluar') { keluar(); gambar(); ambilNama(); }
@@ -648,6 +757,8 @@ function tip(ev) {
   k.textContent = t.dataset.tip; const l = k.offsetWidth / 2 + 8;
   k.style.left = Math.min(innerWidth - l, Math.max(l, kursor ? ev.clientX : r.left + r.width / 2)) + 'px'; k.style.top = Math.max(44, (kursor ? ev.clientY : r.top) - 12) + 'px'; k.classList.add('ada');
 }
+$('#wa').addEventListener('input', tautanWa);
+$('#wa').addEventListener('click', ev => { if (ev.target.id === 'wa') ev.target.close(); }); // klik di luar kotak
 document.addEventListener('pointerover', tip); document.addEventListener('focusin', tip);
 addEventListener('scroll', () => $('#tip').classList.remove('ada'), { passive: true });
 document.addEventListener('change', ev => {

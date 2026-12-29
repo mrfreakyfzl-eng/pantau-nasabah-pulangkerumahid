@@ -42,6 +42,8 @@ Salin URL yang berakhiran `/exec`.
 - Kode marketing: PIN pribadi di tab `Daftar Marketing` (buat lewat Pantau KPR > **3. Buat PIN tiap marketing**). Nama yang belum punya PIN memakai kode tim, sehingga rekan lain juga bisa membukanya.
 - Dashboard tidak memuat nama nasabah dan marketing. Status per nasabah hanya memakai ID: marketing melihat miliknya, admin melihat semua. Billboard hanya berisi jumlah.
 - Rekap DM di dashboard berasal dari satu rumus di tab `FAQ` (kategori `Rekap DM`) yang merangkum tab `Rekap DM Harian`. Rumusnya disalin dari dashboard admin. Jangan hapus baris itu.
+- **Tugas hari ini** (menu Isi Update) memuat nasabah yang lama tanpa kabar, berkasnya kurang, atau statusnya kosong. Nasabah yang sudah diupdate hari ini, sudah approval, atau berhenti tidak ditagih.
+- Contoh pesan WhatsApp ada di `PESAN` dan jawaban keberatan ada di `KEBERATAN`, keduanya di `index.html`. Jawaban keberatan bisa diganti lewat tab `FAQ`: tulis pertanyaan yang sama persis.
 - Rekap per marketing ada di menu Admin.
 - Daftar nama marketing tampil di layar masuk tanpa kode. Data lain tidak.
 - 10 kali salah kode untuk satu nama akan mengunci nama itu 15 menit.
